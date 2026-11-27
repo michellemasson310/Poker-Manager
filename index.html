@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3-House Poker Tournament Manager (v9)</title>
+<style>
+  :root {
+    --bg: #0b0f19;
+    --surface: #131a2a;
+    --surface2: #1c253b;
+    --border: #2a3655;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --primary: #3b82f6;
+    --primary-hover: #2563eb;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --accent: #8b5cf6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; padding: 16px; }
+  button { cursor: pointer; border: none; border-radius: 6px; padding: 8px 14px; font-weight: 600; font-size: 13px; transition: all 0.15s; background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  button:hover { filter: brightness(1.15); }
+  button.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  button.success { background: var(--success); border-color: var(--success); color: #fff; }
+  button.warning { background: var(--warning); border-color: var(--warning); color: #000; }
+  button.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+  button.accent { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.active-tab { background: var(--primary); border-color: var(--primary); color: #fff; }
+  input, select, textarea { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; font-size: 13px; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); }
+
+  /* Top Toolbar */
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; background: var(--surface); padding: 12px 16px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 16px; }
+  .toolbar-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .brand { font-size: 18px; font-weight: 800; letter-spacing: -0.5px; display: flex; align-items: center; gap: 8px; }
+  .badge { background: var(--primary); color: #fff; font-size: 11px; padding: 2px 7px; border-radius: 99px; }
+
+  /* Clock & Stats Hero */
+  .hero-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; margin-bottom: 16px; }
+  @media (max-width: 960px) { .hero-grid { grid-template-columns: 1fr; } }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+  .clock-box { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; position: relative; }
+  .level-title { font-size: 15px; font-weight: 700; color: var(--warning); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+  .timer { font-size: 84px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; margin: 8px 0; letter-spacing: -2px; }
+  .timer.low-time { color: var(--danger); }
+  .timer.break-time { color: var(--success); }
+  .blinds-display { font-size: 32px; font-weight: 800; color: #fff; margin-bottom: 6px; }
+  .next-blinds { font-size: 14px; color: var(--muted); margin-bottom: 14px; }
+  .clock-controls { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+
+  /* Stats Grid */
+  .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .stat-item { background: var(--surface2); padding: 12px; border-radius: 8px; border: 1px solid var(--border); }
+  .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; font-weight: 700; }
+  .stat-val { font-size: 20px; font-weight: 800; margin-top: 2px; }
+  .payout-bar { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 8px; }
+  .payout-pill { background: var(--bg); border: 1px solid var(--border); padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; }
+
+  /* Chip Legend */
+  .chip-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); justify-content: center; }
+  .chip-badge { display: flex; align-items: center; gap: 6px; background: var(--surface2); padding: 5px 10px; border-radius: 99px; border: 1px solid var(--border); font-size: 13px; font-weight: 700; }
+  .chip-dot { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #cbd5e1; display: inline-block; }
+
+  /* Tables Grid */
+  .tables-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  @media (max-width: 1150px) { .tables-grid { grid-template-columns: 1fr; } }
+  .table-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  .table-header { background: var(--surface2); padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .table-title { font-size: 16px; font-weight: 800; }
+  .seat-list { divide-y: 1px solid var(--border); }
+  .seat-row { display: grid; grid-template-columns: 32px 1fr auto; gap: 8px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .seat-row.busted { opacity: 0.45; background: rgba(239,68,68,0.06); }
+  .seat-num { font-weight: 800; color: var(--muted); text-align: center; }
+  .player-info { display: flex; flex-direction: column; gap: 3px; }
+  .player-name-input { font-weight: 700; padding: 3px 6px; width: 100%; max-width: 140px; }
+  .stack-badge { font-size: 11px; color: var(--success); font-weight: 700; display: inline-flex; align-items: center; gap: 4px; }
+  .seat-actions { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; justify-content: flex-end; }
+  .mini-btn { padding: 4px 7px; font-size: 11px; border-radius: 4px; }
+
+  /* TV Mode adjustments */
+  body.tv-mode .tables-grid { grid-template-columns: 1fr; max-width: 900px; margin: 0 auto; }
+  body.tv-mode .timer { font-size: 112px; }
+  body.tv-mode .blinds-display { font-size: 42px; }
+
+  /* Modals */
+  .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 100; align-items: center; justify-content: center; padding: 16px; }
+  .modal-backdrop.open { display: flex; }
+  .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; width: 100%; max-width: 720px; max-height: 90vh; overflow-y: auto; padding: 20px; }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+  .modal-title { font-size: 18px; font-weight: 800; }
+  .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px; }
+  .form-group { display: flex; flex-direction: column; gap: 4px; }
+  .form-group label { font-size: 12px; color: var(--muted); font-weight: 700; }
+  .level-edit-row { display: grid; grid-template-columns: 50px 1fr 1fr 80px 1.2fr 36px; gap: 6px; align-items: center; margin-bottom: 6px; }
+  .chip-count-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 14px 0; }
+  .chip-count-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .toast { position: fixed; bottom: 20px; right: 20px; background: var(--success); color: #fff; padding: 10px 16px; border-radius: 8px; font-weight: 700; font-size: 13px; z-index: 200; display: none; box-shadow: 0 8px 20px rgba(0,0,0,0.4); }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="toolbar-group">
+    <div class="brand">♠️ 3-House Poker Manager <span class="badge">v9</span></div>
+    <button id="view-0" class="active-tab" onclick="setTvTable(0)">Director View (All)</button>
+    <button id="view-1" onclick="setTvTable(1)">House 1 TV</button>
+    <button id="view-2" onclick="setTvTable(2)">House 2 TV</button>
+    <button id="view-3" onclick="setTvTable(3)">House 3 TV</button>
+  </div>
+  <div class="toolbar-group">
+    <button onclick="openStructureModal()">⚙️ Edit Structure</button>
+    <button class="accent" onclick="openShareModal()">🔄 Export / Import Sync</button>
+    <button id="merge-btn" class="warning" onclick="toggleFinalTable()">🏆 Merge Final Table</button>
+    <button id="audio-btn" onclick="toggleAudio()">🔊 Sound On</button>
+  </div>
+</div>
+
+<div class="hero-grid">
+  <div class="card clock-box">
+    <div id="level-label" class="level-title">LEVEL 1</div>
+    <div id="timer-display" class="timer">15:00</div>
+    <div id="blinds-display" class="blinds-display">100 / 200</div>
+    <div id="next-blinds-display" class="next-blinds">Next: 200 / 400</div>
+    <div class="clock-controls">
+      <button id="play-pause-btn" class="success" onclick="toggleTimer()">▶ Start</button>
+      <button onclick="adjustTime(-60)">-1m</button>
+      <button onclick="adjustTime(60)">+1m</button>
+      <button onclick="changeLevel(-1)">⏮ Prev Level</button>
+      <button onclick="changeLevel(1)">⏭ Next Level</button>
+    </div>
+    <div id="chip-legend" class="chip-row"></div>
+  </div>
+
+  <div class="card">
+    <div class="stats-grid">
+      <div class="stat-item">
+        <div class="stat-label">Players Remaining</div>
+        <div id="stat-players" class="stat-val">30 / 30</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">Total Prize Pool</div>
+        <div id="stat-prizepool" class="stat-val" style="color:var(--success)">$3,040</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">Average Stack</div>
+        <div id="stat-avgstack" class="stat-val">31,000</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">Total Chips in Play</div>
+        <div id="stat-totalchips" class="stat-val">930,000</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">Rebuys / Add-ons</div>
+        <div id="stat-addons" class="stat-val">0 / 2</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">Dinner Fees Collected</div>
+        <div id="stat-dinner" class="stat-val">$600</div>
+      </div>
+    </div>
+    <div id="payout-list" class="payout-bar"></div>
+  </div>
+</div>
+
+<div id="tables-container" class="tables-grid"></div>
+
+<!-- Structure Modal -->
+<div id="structure-modal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">⚙️ Edit Tournament Structure</div>
+      <button onclick="closeModal('structure-modal')">✕</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group"><label>Buy-In ($)</label><input type="number" id="cfg-buyin"></div>
+      <div class="form-group"><label>Dinner Fee ($ - Initial Only)</label><input type="number" id="cfg-dinner"></div>
+      <div class="form-group"><label>Starting Stack</label><input type="number" id="cfg-startstack"></div>
+      <div class="form-group"><label>Rebuy Cost ($)</label><input type="number" id="cfg-rebuycost"></div>
+      <div class="form-group"><label>Rebuy Chips</label><input type="number" id="cfg-rebuychips"></div>
+      <div class="form-group"><label>Add-On Cost ($)</label><input type="number" id="cfg-addoncost"></div>
+      <div class="form-group"><label>Add-On Chips</label><input type="number" id="cfg-addonchips"></div>
+      <div class="form-group"><label>Payout % (comma-separated)</label><input type="text" id="cfg-payouts"></div>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <strong>Blind Levels & Breaks</strong>
+      <div style="display:flex; gap:6px;">
+        <button class="mini-btn" onclick="addLevelRow(false)">+ Add Blind Level</button>
+        <button class="mini-btn warning" onclick="addLevelRow(true)">+ Add Break</button>
+      </div>
+    </div>
+    <div id="levels-editor"></div>
+    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
+      <button onclick="closeModal('structure-modal')">Cancel</button>
+      <button class="primary" onclick="saveStructure()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- Export / Import Sync Modal -->
+<div id="share-modal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">🔄 Export / Import Data (Share Across 3 Houses)</div>
+      <button onclick="closeModal('share-modal')">✕</button>
+    </div>
+    <p style="font-size:13px; color:var(--muted); margin-bottom:12px;">
+      Share tournament progress, chip counts, busts, or final table merges between House 1, House 2, and House 3 using a quick Sync Code or downloadable JSON file.
+    </p>
+    <div style="background:var(--surface2); padding:14px; border-radius:8px; border:1px solid var(--border); margin-bottom:14px;">
+      <strong style="display:block; margin-bottom:8px;">1. Export Current Tournament State</strong>
+      <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+        <button class="primary" onclick="copySyncCode()">📋 Copy Sync Code to Clipboard</button>
+        <button class="success" onclick="downloadJsonBackup()">💾 Download .JSON File</button>
+      </div>
+      <textarea id="export-code-box" rows="3" readonly style="width:100%; font-family:monospace; font-size:11px;"></textarea>
+    </div>
+    <div style="background:var(--surface2); padding:14px; border-radius:8px; border:1px solid var(--border);">
+      <strong style="display:block; margin-bottom:8px;">2. Import Tournament Data</strong>
+      <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px; align-items:center;">
+        <input type="file" id="import-file-input" accept=".json" onchange="importJsonFile(event)">
+      </div>
+      <textarea id="import-code-box" rows="3" placeholder="Paste Sync Code or JSON data from another house here..." style="width:100%; font-family:monospace; font-size:11px; margin-bottom:8px;"></textarea>
+      <button class="warning" onclick="importFromText()">⬆️ Load Pasted Data</button>
+    </div>
+  </div>
+</div>
+
+<!-- Chip Count Stack Updater Modal -->
+<div id="chipcount-modal" class="modal-backdrop">
+  <div class="modal" style="max-width:520px;">
+    <div class="modal-header">
+      <div id="cc-modal-title" class="modal-title">🧮 Update Stack from Chip Count</div>
+      <button onclick="closeModal('chipcount-modal')">✕</button>
+    </div>
+    <p id="cc-modal-sub" style="font-size:13px; color:var(--muted);"></p>
+    <div id="cc-inputs-container" class="chip-count-grid"></div>
+    <div style="background:var(--surface2); padding:12px; border-radius:8px; border:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+      <div>
+        <div style="font-size:11px; color:var(--muted); font-weight:700;">CALCULATED STACK</div>
+        <div id="cc-calculated-total" style="font-size:24px; font-weight:800; color:var(--success);">0</div>
+      </div>
+      <div style="text-align:right;">
+        <label style="font-size:11px; color:var(--muted); font-weight:700; display:block;">OR DIRECT STACK OVERRIDE</label>
+        <input type="number" id="cc-direct-stack" step="100" style="width:130px; font-weight:700; text-align:right;" oninput="onDirectStackInput()">
+      </div>
+    </div>
+    <div style="display:flex; justify-content:space-between; gap:8px;">
+      <button onclick="resetSeatStackToFormula()">Reset to Formula Stack</button>
+      <div style="display:flex; gap:8px;">
+        <button onclick="closeModal('chipcount-modal')">Cancel</button>
+        <button class="success" onclick="applyChipCountStack()">✅ Save Stack Size</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const DEFAULT_STATE = {"config": {"buyIn": 100, "dinnerFee": 20, "startingStack": 30000, "rebuyCost": 50, "rebuyChips": 30000, "addonCost": 20, "addonChips": 15000, "payouts": [40, 25, 15, 10, 6, 4]}, "levels": [{"sb": 100, "bb": 200, "mins": 15, "isBreak": false}, {"sb": 200, "bb": 400, "mins": 15, "isBreak": false}, {"sb": 300, "bb": 600, "mins": 15, "isBreak": false}, {"sb": 400, "bb": 800, "mins": 15, "isBreak": false}, {"sb": 500, "bb": 1000, "mins": 15, "isBreak": false}, {"sb": 600, "bb": 1200, "mins": 15, "isBreak": false}, {"sb": 800, "bb": 1600, "mins": 15, "isBreak": false}, {"sb": 1000, "bb": 2000, "mins": 15, "isBreak": false}, {"sb": 0, "bb": 0, "mins": 30, "isBreak": true, "label": "30-MIN DINNER & ADD-ON BREAK"}, {"sb": 2000, "bb": 4000, "mins": 15, "isBreak": false}, {"sb": 3000, "bb": 6000, "mins": 15, "isBreak": false}, {"sb": 4000, "bb": 8000, "mins": 15, "isBreak": false}, {"sb": 5000, "bb": 10000, "mins": 15, "isBreak": false}, {"sb": 6000, "bb": 12000, "mins": 15, "isBreak": false}, {"sb": 8000, "bb": 16000, "mins": 15, "isBreak": false}, {"sb": 10000, "bb": 20000, "mins": 15, "isBreak": false}, {"sb": 15000, "bb": 30000, "mins": 15, "isBreak": false}, {"sb": 20000, "bb": 40000, "mins": 15, "isBreak": false}], "currentLevel": 0, "secondsRemaining": 865, "isRunning": false, "audioEnabled": true, "isFinalTableMerged": false, "tvTable": 0, "tableChips": {"1": [{"value": 100, "color": "#fcfcfc", "name": "White"}, {"value": 500, "color": "#f00505", "name": "Red"}, {"value": 1000, "color": "#08e72e", "name": "Green"}, {"value": 5000, "color": "#050505", "name": "Black"}], "2": [{"value": 100, "color": "#111827", "name": "Black"}, {"value": 500, "color": "#7e22ce", "name": "Purple"}, {"value": 1000, "color": "#eab308", "name": "Yellow"}, {"value": 5000, "color": "#ec4899", "name": "Pink"}], "3": [{"value": 100, "color": "#111827", "name": "Black"}, {"value": 500, "color": "#7e22ce", "name": "Purple"}, {"value": 1000, "color": "#eab308", "name": "Yellow"}, {"value": 5000, "color": "#f97316", "name": "Orange"}]}, "seats": [{"id": "T1S1", "table": 1, "seat": 1, "name": "Alex M.", "boughtIn": true, "busted": false, "rebuys": 0, "addon": true, "stack": 45000}, {"id": "T1S2", "table": 1, "seat": 2, "name": "Chris R.", "boughtIn": true, "busted": false, "rebuys": 0, "addon": true, "stack": 45000}, {"id": "T1S3", "table": 1, "seat": 3, "name": "Jordan T.", "boughtIn": true, "busted": false, "rebuys": 0, "addon": false, "stack": 30000}, {"id": "T1S4", "table": 1, "seat": 4, "name": "Taylor K.", "boughtIn": true, "busted": false, "rebuys": 0, "addon": false, "stack": 30000}, {"id": "T1S5", "table": 1, "seat": 5, "name": "Morgan B.", "boughtIn": true, "busted": false, "rebuys": 0, "addon": false, "stack": 30000}, {"id": "T1S6", "table": 1, "seat": 6, "name": "Casey L.", "boughtIn": true, "busted": false, "rebuys": 0, "addon": false, "stack": 30000}, {"id": "T1S7", "table": 1, "seat": 7, "name": "Riley W.", "boughtIn": true, "busted": false, "rebuys": 0, "addon": false, "stack": 30000}, {"id": "T1S8", "table": 1, "seat": 8, "name": "Jamie P.", "boughtIn": true, "busted": false, "rebuys": 0, "addon": false, "stack": 30000}, {"id": "T1S9", "table": 1, "seat": 9, "name": "Drew H.", "boughtIn": true, "busted": false, "rebuys": 0, "addon": false, "stack": 30000}, {"id": "T1S10", "table": 1, "seat": 10, "name": "Sam G.", "boughtIn": true, "busted": false, "rebuys": 0, "addon": false, "stack": 30000}, {"id": "T2S1", "table": 2, "seat": 1, "name": "Pat D.", "boughtIn": true, "busted": false, "rebuys": 0, "addon": false, "stack": 30000}, {"id": "T2S2", "table": 2, "seat": 2, "name": "Quinn S.", "boughtIn": true, "busted": false, "rebuys": 0, "addon": false, "stack": 30000}, {"id": "T2S3", "table": 2, "seat": 3, "name": "Avery C.", "boughtIn": true, "busted": false, "rebuys": 0, "addon": false, "stack": 30000}, {"id": "T2S4", "table": 2, "seat": 4, "name": "Blake N.", "boughtIn": true, "busted": false, "rebuys": 0, "addon": false, "stack": 30000}, {"id": "T2S5", "table": 2, "seat": 5, "name": "Cameron V.", "boughtIn": true, "busted": false, "rebuys": 0, "addon": false, "stack": 30000}, {"id": "T2S6", "table": 2, "seat": 6, "name": "Dakota F.", "boughtIn": true, "busted": false, "rebuys": 0, "addon": false, "stack": 30000}, {"id": "T2S7", "table": 2, "seat": 7, "name": "Emerson J.", "boughtIn": true, "busted": false, "rebuys": 0, "addon": false, "stack": 30000}, {"id": "T2S8", "table": 2, "seat": 8, "name": "Finley Z.", "boughtIn": true, "busted": false, "rebuys": 0, "addon": false, "stack": 30000}, {"id": "T2S9", "table": 2, "seat": 9, "name": "Harper Q.", "boughtIn": true, "busted": false, "rebuys": 0, "addon": false, "stack": 30000}, {"id": "T2S10", "table": 2, "seat": 10, "name": "Hayden Y.", "boughtIn": true, "busted": false, "rebuys": 0, "addon": false, "stack": 30000}, {"id": "T3S1", "table": 3, "seat": 1, "name": "Jesse E.", "boughtIn": true, "busted": false, "rebuys": 0, "addon": false, "stack": 30000}, {"id": "T3S2", "table": 3, "seat": 2, "name": "Kai O.", "boughtIn": true, "busted": false, "rebuys": 0, "addon": false, "stack": 30000}, {"id": "T3S3", "table": 3, "seat": 3, "name": "Logan U.", "boughtIn": true, "busted": false, "rebuys": 0, "addon": false, "stack": 30000}, {"id": "T3S4", "table": 3, "seat": 4, "name": "Micah I.", "boughtIn": true, "busted": false, "rebuys": 0, "addon": false, "stack": 30000}, {"id": "T3S5", "table": 3, "seat": 5, "name": "Noah A.", "boughtIn": true, "busted": false, "rebuys": 0, "addon": false, "stack": 30000}, {"id": "T3S6", "table": 3, "seat": 6, "name": "Parker X.", "boughtIn": true, "busted": false, "rebuys": 0, "addon": false, "stack": 30000}, {"id": "T3S7", "table": 3, "seat": 7, "name": "Reese M.", "boughtIn": true, "busted": false, "rebuys": 0, "addon": false, "stack": 30000}, {"id": "T3S8", "table": 3, "seat": 8, "name": "Rowan B.", "boughtIn": true, "busted": false, "rebuys": 0, "addon": false, "stack": 30000}, {"id": "T3S9", "table": 3, "seat": 9, "name": "Skyler C.", "boughtIn": true, "busted": false, "rebuys": 0, "addon": false, "stack": 30000}, {"id": "T3S10", "table": 3, "seat": 10, "name": "Toby L.", "boughtIn": true, "busted": false, "rebuys": 0, "addon": false, "stack": 30000}]};
+let state = JSON.parse(localStorage.getItem('poker_v9_state')) || JSON.parse(JSON.stringify(DEFAULT_STATE));
+let timerInterval = null;
+let editingSeatId = null;
+
+function saveState() {
+  localStorage.setItem('poker_v9_state', JSON.stringify(state));
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  setTimeout(() => { t.style.display = 'none'; }, 2600);
+}
+
+function getFormulaStack(seat) {
+  if (!seat.boughtIn) return 0;
+  return state.config.startingStack + (seat.rebuys * state.config.rebuyChips) + (seat.addon ? state.config.addonChips : 0);
+}
+
+function getEffectiveStack(seat) {
+  if (seat.busted) return 0;
+  return typeof seat.stack === 'number' ? seat.stack : getFormulaStack(seat);
+}
+
+function playBeep(freq = 660, duration = 0.25) {
+  if (!state.audioEnabled) return;
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.frequency.value = freq;
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
+    osc.stop(ctx.currentTime + duration);
+  } catch (e) {}
+}
+
+function formatTime(secs) {
+  const m = Math.floor(secs / 60);
+  const s = secs % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function toggleTimer() {
+  state.isRunning = !state.isRunning;
+  if (state.isRunning) {
+    timerInterval = setInterval(tick, 1000);
+  } else {
+    clearInterval(timerInterval);
+  }
+  saveState();
+  renderClock();
+}
+
+function tick() {
+  if (!state.isRunning) return;
+  if (state.secondsRemaining > 0) {
+    state.secondsRemaining--;
+    if (state.secondsRemaining <= 5 && state.secondsRemaining > 0) playBeep(520, 0.12);
+    if (state.secondsRemaining === 0) playBeep(880, 0.6);
+  } else {
+    if (state.currentLevel < state.levels.length - 1) {
+      state.currentLevel++;
+      state.secondsRemaining = state.levels[state.currentLevel].mins * 60;
+    } else {
+      state.isRunning = false;
+      clearInterval(timerInterval);
+    }
+  }
+  saveState();
+  renderClock();
+}
+
+function adjustTime(delta) {
+  state.secondsRemaining = Math.max(0, state.secondsRemaining + delta);
+  saveState();
+  renderClock();
+}
+
+function changeLevel(dir) {
+  const next = state.currentLevel + dir;
+  if (next >= 0 && next < state.levels.length) {
+    state.currentLevel = next;
+    state.secondsRemaining = state.levels[next].mins * 60;
+    saveState();
+    renderClock();
+  }
+}
+
+function toggleAudio() {
+  state.audioEnabled = !state.audioEnabled;
+  saveState();
+  renderToolbar();
+}
+
+function setTvTable(tbl) {
+  state.tvTable = tbl;
+  saveState();
+  renderAll();
+}
+
+function toggleFinalTable() {
+  state.isFinalTableMerged = !state.isFinalTableMerged;
+  saveState();
+  renderAll();
+}
+
+function randomizeTableSeats(tableNum) {
+  const tableSeats = state.seats.filter(s => s.table === tableNum);
+  const players = tableSeats.map(s => ({
+    name: s.name, boughtIn: s.boughtIn, busted: s.busted, rebuys: s.rebuys, addon: s.addon, stack: s.stack, chipCounts: s.chipCounts
+  }));
+  for (let i = players.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [players[i], players[j]] = [players[j], players[i]];
+  }
+  tableSeats.forEach((s, idx) => Object.assign(s, players[idx]));
+  saveState();
+  renderTables();
+  showToast(`Randomized seats for House ${tableNum}!`);
+}
+
+function updatePlayerName(id, val) {
+  const s = state.seats.find(x => x.id === id);
+  if (s) { s.name = val; saveState(); }
+}
+
+function toggleBust(id) {
+  const s = state.seats.find(x => x.id === id);
+  if (!s) return;
+  s.busted = !s.busted;
+  if (s.busted) {
+    s.stack = 0;
+  } else {
+    s.stack = getFormulaStack(s);
+  }
+  saveState();
+  renderAll();
+}
+
+function addRebuy(id) {
+  const s = state.seats.find(x => x.id === id);
+  if (!s) return;
+  s.rebuys++;
+  s.busted = false;
+  s.stack = (typeof s.stack === 'number' ? s.stack : 0) + state.config.rebuyChips;
+  saveState();
+  renderAll();
+}
+
+function toggleAddon(id) {
+  const s = state.seats.find(x => x.id === id);
+  if (!s || s.busted) return;
+  s.addon = !s.addon;
+  const delta = s.addon ? state.config.addonChips : -state.config.addonChips;
+  s.stack = Math.max(0, getEffectiveStack(s) + delta);
+  saveState();
+  renderAll();
+}
+
+/* Chip Count Stack Updater */
+function openChipCountModal(id) {
+  const s = state.seats.find(x => x.id === id);
+  if (!s) return;
+  editingSeatId = id;
+  const tbl = s.table;
+  const chips = state.tableChips[String(tbl)] || state.tableChips["1"];
+  document.getElementById('cc-modal-title').textContent = `🧮 Chip Count: ${s.name} (House ${tbl}, Seat ${s.seat})`;
+  document.getElementById('cc-modal-sub').textContent = `Enter physical chip counts for House ${tbl} colors or type a total stack below.`;
+
+  const savedCounts = s.chipCounts || {};
+  const container = document.getElementById('cc-inputs-container');
+  container.innerHTML = chips.map(c => {
+    const qty = savedCounts[c.value] || 0;
+    return `
+      <div class="chip-count-card">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="chip-dot" style="background:${c.color}"></span>
+          <div>
+            <div style="font-weight:800; font-size:13px;">${c.name}</div>
+            <div style="font-size:11px; color:var(--muted);">${c.value.toLocaleString()} each</div>
+          </div>
+        </div>
+        <input type="number" min="0" class="cc-qty-input" data-val="${c.value}" value="${qty}" style="width:75px; text-align:center; font-weight:700;" oninput="recalcChipModal()">
+      </div>
+    `;
+  }).join('');
+
+  const cur = getEffectiveStack(s);
+  document.getElementById('cc-calculated-total').textContent = cur.toLocaleString();
+  document.getElementById('cc-direct-stack').value = cur;
+  document.getElementById('chipcount-modal').classList.add('open');
+}
+
+function recalcChipModal() {
+  let total = 0;
+  document.querySelectorAll('.cc-qty-input').forEach(inp => {
+    const val = parseInt(inp.dataset.val, 10) || 0;
+    const qty = parseInt(inp.value, 10) || 0;
+    total += val * qty;
+  });
+  document.getElementById('cc-calculated-total').textContent = total.toLocaleString();
+  document.getElementById('cc-direct-stack').value = total;
+}
+
+function onDirectStackInput() {
+  const val = parseInt(document.getElementById('cc-direct-stack').value, 10) || 0;
+  document.getElementById('cc-calculated-total').textContent = val.toLocaleString();
+}
+
+function resetSeatStackToFormula() {
+  const s = state.seats.find(x => x.id === editingSeatId);
+  if (!s) return;
+  const f = getFormulaStack(s);
+  document.querySelectorAll('.cc-qty-input').forEach(inp => inp.value = 0);
+  document.getElementById('cc-direct-stack').value = f;
+  document.getElementById('cc-calculated-total').textContent = f.toLocaleString();
+}
+
+function applyChipCountStack() {
+  const s = state.seats.find(x => x.id === editingSeatId);
+  if (!s) return;
+  const newStack = Math.max(0, parseInt(document.getElementById('cc-direct-stack').value, 10) || 0);
+  const counts = {};
+  document.querySelectorAll('.cc-qty-input').forEach(inp => {
+    counts[inp.dataset.val] = Math.max(0, parseInt(inp.value, 10) || 0);
+  });
+  s.chipCounts = counts;
+  s.stack = newStack;
+  if (newStack > 0) s.busted = false;
+  saveState();
+  closeModal('chipcount-modal');
+  renderAll();
+  showToast(`Updated ${s.name}'s stack to ${newStack.toLocaleString()}`);
+}
+
+/* Export / Import Sync */
+function openShareModal() {
+  const payload = JSON.stringify(state);
+  const b64 = btoa(unescape(encodeURIComponent(payload)));
+  document.getElementById('export-code-box').value = b64;
+  document.getElementById('import-code-box').value = '';
+  document.getElementById('share-modal').classList.add('open');
+}
+
+function copySyncCode() {
+  const box = document.getElementById('export-code-box');
+  box.select();
+  navigator.clipboard.writeText(box.value);
+  showToast('Sync Code copied! Paste it on another house device.');
+}
+
+function downloadJsonBackup() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
+  a.href = url;
+  a.download = `3house-poker-sync-${stamp}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Downloaded tournament sync JSON!');
+}
+
+function applyImportedObject(obj) {
+  if (!obj || !obj.config || !Array.isArray(obj.seats) || !Array.isArray(obj.levels)) {
+    alert('Invalid tournament sync file or code.');
+    return;
+  }
+  clearInterval(timerInterval);
+  obj.isRunning = false;
+  state = obj;
+  saveState();
+  closeModal('share-modal');
+  renderAll();
+  showToast('Tournament data synced successfully!');
+}
+
+function importFromText() {
+  const raw = document.getElementById('import-code-box').value.trim();
+  if (!raw) return;
+  try {
+    let parsed;
+    if (raw.startsWith('{')) {
+      parsed = JSON.parse(raw);
+    } else {
+      const jsonStr = decodeURIComponent(escape(atob(raw)));
+      parsed = JSON.parse(jsonStr);
+    }
+    applyImportedObject(parsed);
+  } catch (e) {
+    alert('Could not read Sync Code. Make sure the entire code was copied.');
+  }
+}
+
+function importJsonFile(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      applyImportedObject(parsed);
+    } catch (err) {
+      alert('Invalid JSON file.');
+    }
+  };
+  reader.readAsText(file);
+}
+
+/* Structure Editor */
+function openStructureModal() {
+  document.getElementById('cfg-buyin').value = state.config.buyIn;
+  document.getElementById('cfg-dinner').value = state.config.dinnerFee;
+  document.getElementById('cfg-startstack').value = state.config.startingStack;
+  document.getElementById('cfg-rebuycost').value = state.config.rebuyCost;
+  document.getElementById('cfg-rebuychips').value = state.config.rebuyChips;
+  document.getElementById('cfg-addoncost').value = state.config.addonCost;
+  document.getElementById('cfg-addonchips').value = state.config.addonChips;
+  document.getElementById('cfg-payouts').value = state.config.payouts.join(', ');
+  renderLevelsEditor();
+  document.getElementById('structure-modal').classList.add('open');
+}
+
+function renderLevelsEditor() {
+  const el = document.getElementById('levels-editor');
+  el.innerHTML = state.levels.map((lvl, idx) => `
+    <div class="level-edit-row" data-idx="${idx}">
+      <span style="font-size:12px; color:var(--muted); font-weight:700;">#${idx + 1}</span>
+      <input type="number" class="lvl-sb" value="${lvl.sb}" placeholder="SB" ${lvl.isBreak ? 'disabled' : ''}>
+      <input type="number" class="lvl-bb" value="${lvl.bb}" placeholder="BB" ${lvl.isBreak ? 'disabled' : ''}>
+      <input type="number" class="lvl-mins" value="${lvl.mins}" placeholder="Mins">
+      <input type="text" class="lvl-label" value="${lvl.label || ''}" placeholder="${lvl.isBreak ? 'Break Label' : 'Optional Note'}">
+      <button class="mini-btn danger" onclick="removeLevelRow(${idx})">✕</button>
+    </div>
+  `).join('');
+}
+
+function addLevelRow(isBreak) {
+  const last = state.levels[state.levels.length - 1] || { sb: 1000, bb: 2000, mins: 15 };
+  state.levels.push(isBreak
+    ? { sb: 0, bb: 0, mins: 15, isBreak: true, label: '15-MIN BREAK' }
+    : { sb: last.sb * 2 || 500, bb: last.bb * 2 || 1000, mins: 15, isBreak: false }
+  );
+  renderLevelsEditor();
+}
+
+function removeLevelRow(idx) {
+  if (state.levels.length <= 1) return;
+  state.levels.splice(idx, 1);
+  if (state.currentLevel >= state.levels.length) state.currentLevel = state.levels.length - 1;
+  renderLevelsEditor();
+}
+
+function saveStructure() {
+  state.config.buyIn = Number(document.getElementById('cfg-buyin').value) || 0;
+  state.config.dinnerFee = Number(document.getElementById('cfg-dinner').value) || 0;
+  state.config.startingStack = Number(document.getElementById('cfg-startstack').value) || 0;
+  state.config.rebuyCost = Number(document.getElementById('cfg-rebuycost').value) || 0;
+  state.config.rebuyChips = Number(document.getElementById('cfg-rebuychips').value) || 0;
+  state.config.addonCost = Number(document.getElementById('cfg-addoncost').value) || 0;
+  state.config.addonChips = Number(document.getElementById('cfg-addonchips').value) || 0;
+  const payouts = document.getElementById('cfg-payouts').value.split(',').map(x => parseFloat(x.trim())).filter(x => !isNaN(x));
+  if (payouts.length) state.config.payouts = payouts;
+
+  const rows = document.querySelectorAll('.level-edit-row');
+  rows.forEach((r, idx) => {
+    state.levels[idx].sb = Number(r.querySelector('.lvl-sb').value) || 0;
+    state.levels[idx].bb = Number(r.querySelector('.lvl-bb').value) || 0;
+    state.levels[idx].mins = Math.max(1, Number(r.querySelector('.lvl-mins').value) || 15);
+    state.levels[idx].label = r.querySelector('.lvl-label').value.trim();
+  });
+
+  saveState();
+  closeModal('structure-modal');
+  renderAll();
+  showToast('Tournament structure updated!');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+function renderToolbar() {
+  [0, 1, 2, 3].forEach(i => {
+    document.getElementById(`view-${i}`).classList.toggle('active-tab', state.tvTable === i);
+  });
+  document.body.classList.toggle('tv-mode', state.tvTable !== 0);
+  document.getElementById('audio-btn').textContent = state.audioEnabled ? '🔊 Sound On' : '🔇 Muted';
+  document.getElementById('merge-btn').textContent = state.isFinalTableMerged ? '↩ Split Back to 3 Houses' : '🏆 Merge Final Table';
+}
+
+function renderClock() {
+  const lvl = state.levels[state.currentLevel];
+  const nextLvl = state.levels[state.currentLevel + 1];
+  const timerEl = document.getElementById('timer-display');
+  timerEl.textContent = formatTime(state.secondsRemaining);
+  timerEl.className = 'timer' + (lvl.isBreak ? ' break-time' : (state.secondsRemaining <= 60 ? ' low-time' : ''));
+
+  document.getElementById('play-pause-btn').textContent = state.isRunning ? '⏸ Pause' : '▶ Start';
+  document.getElementById('play-pause-btn').className = state.isRunning ? 'warning' : 'success';
+
+  if (lvl.isBreak) {
+    document.getElementById('level-label').textContent = 'BREAK';
+    document.getElementById('blinds-display').textContent = lvl.label || 'BREAK TIME';
+  } else {
+    const playNum = state.levels.slice(0, state.currentLevel + 1).filter(x => !x.isBreak).length;
+    document.getElementById('level-label').textContent = `LEVEL ${playNum}${lvl.label ? ' • ' + lvl.label : ''}`;
+    document.getElementById('blinds-display').textContent = `${lvl.sb.toLocaleString()} / ${lvl.bb.toLocaleString()}`;
+  }
+
+  if (nextLvl) {
+    document.getElementById('next-blinds-display').textContent = nextLvl.isBreak
+      ? `Next: ${nextLvl.label || 'Break'} (${nextLvl.mins}m)`
+      : `Next: ${nextLvl.sb.toLocaleString()} / ${nextLvl.bb.toLocaleString()}`;
+  } else {
+    document.getElementById('next-blinds-display').textContent = 'Final Level';
+  }
+
+  const activeHouse = state.tvTable === 0 ? "1" : String(state.tvTable);
+  const chips = state.tableChips[activeHouse] || state.tableChips["1"];
+  const prefix = state.tvTable === 0 ? 'House 1 Chips:' : `House ${activeHouse} Chips:`;
+  document.getElementById('chip-legend').innerHTML = `<span style="font-size:12px; color:var(--muted); font-weight:700;">${prefix}</span>` +
+    chips.map(c => `<span class="chip-badge"><span class="chip-dot" style="background:${c.color}"></span>${c.name} = ${c.value.toLocaleString()}</span>`).join('');
+}
+
+function renderStats() {
+  const activePlayers = state.seats.filter(s => s.boughtIn && !s.busted);
+  const totalBuyins = state.seats.filter(s => s.boughtIn).length;
+  const totalRebuys = state.seats.reduce((acc, s) => acc + s.rebuys, 0);
+  const totalAddons = state.seats.filter(s => s.addon).length;
+
+  const prizePool = (totalBuyins * state.config.buyIn) + (totalRebuys * state.config.rebuyCost) + (totalAddons * state.config.addonCost);
+  const dinnerTotal = totalBuyins * state.config.dinnerFee;
+  const totalChips = activePlayers.reduce((acc, s) => acc + getEffectiveStack(s), 0);
+  const avgStack = activePlayers.length ? Math.round(totalChips / activePlayers.length) : 0;
+
+  document.getElementById('stat-players').textContent = `${activePlayers.length} / ${totalBuyins}`;
+  document.getElementById('stat-prizepool').textContent = `$${prizePool.toLocaleString()}`;
+  document.getElementById('stat-avgstack').textContent = avgStack.toLocaleString();
+  document.getElementById('stat-totalchips').textContent = totalChips.toLocaleString();
+  document.getElementById('stat-addons').textContent = `${totalRebuys} / ${totalAddons}`;
+  document.getElementById('stat-dinner').textContent = `$${dinnerTotal.toLocaleString()}`;
+
+  document.getElementById('payout-list').innerHTML = state.config.payouts.map((pct, idx) => {
+    const amt = Math.round((prizePool * pct) / 100);
+    return `<div class="payout-pill">#${idx + 1} (${pct}%): <strong style="color:var(--success)">$${amt.toLocaleString()}</strong></div>`;
+  }).join('');
+}
+
+function renderTables() {
+  const container = document.getElementById('tables-container');
+  if (state.isFinalTableMerged) {
+    const active = state.seats.filter(s => s.boughtIn && !s.busted);
+    container.innerHTML = renderSingleTableCard('🏆 Merged Final Table', active, null, true);
+    return;
+  }
+
+  const tablesToShow = state.tvTable === 0 ? [1, 2, 3] : [state.tvTable];
+  container.innerHTML = tablesToShow.map(tNum => {
+    const seats = state.seats.filter(s => s.table === tNum);
+    return renderSingleTableCard(`House ${tNum}`, seats, tNum, false);
+  }).join('');
+}
+
+function renderSingleTableCard(title, seats, tableNum, isFinal) {
+  const activeCount = seats.filter(s => s.boughtIn && !s.busted).length;
+  const tableChipsTotal = seats.filter(s => !s.busted).reduce((a, s) => a + getEffectiveStack(s), 0);
+  const chips = tableNum ? (state.tableChips[String(tableNum)] || []) : [];
+  const chipDots = chips.map(c => `<span class="chip-dot" title="${c.name}: ${c.value}" style="width:12px;height:12px;background:${c.color}"></span>`).join('');
+
+  return `
+    <div class="table-card">
+      <div class="table-header">
+        <div>
+          <div class="table-title">${title} <span style="font-size:12px; color:var(--success);">(${activeCount}/${seats.length} Left)</span></div>
+          <div style="font-size:11px; color:var(--muted); display:flex; align-items:center; gap:6px; margin-top:2px;">
+            <span>Table Chips: ${tableChipsTotal.toLocaleString()}</span> ${chipDots}
+          </div>
+        </div>
+        ${!isFinal ? `<button class="mini-btn" onclick="randomizeTableSeats(${tableNum})">🎲 Randomize</button>` : ''}
+      </div>
+      <div class="seat-list">
+        ${seats.map((s, idx) => {
+          const stack = getEffectiveStack(s);
+          const formula = getFormulaStack(s);
+          const isCustom = !s.busted && stack !== formula;
+          return `
+            <div class="seat-row ${s.busted ? 'busted' : ''}">
+              <div class="seat-num">${isFinal ? idx + 1 : s.seat}</div>
+              <div class="player-info">
+                <input class="player-name-input" value="${s.name}" onchange="updatePlayerName('${s.id}', this.value)">
+                <div class="stack-badge">
+                  <span>${stack.toLocaleString()} chips</span>
+                  ${isCustom ? '<span style="color:var(--warning)" title="Updated via chip count">(Counted)</span>' : ''}
+                  ${s.rebuys > 0 ? `<span style="color:var(--accent)">• ${s.rebuys}R</span>` : ''}
+                  ${s.addon ? `<span style="color:var(--primary)">• +Add</span>` : ''}
+                </div>
+              </div>
+              <div class="seat-actions">
+                <button class="mini-btn" title="Update stack from chip count" onclick="openChipCountModal('${s.id}')">🧮 Count</button>
+                <button class="mini-btn" title="Add Rebuy" onclick="addRebuy('${s.id}')">+Rebuy</button>
+                <button class="mini-btn ${s.addon ? 'primary' : ''}" title="Toggle Add-On" onclick="toggleAddon('${s.id}')">Add-on</button>
+                <button class="mini-btn ${s.busted ? 'success' : 'danger'}" onclick="toggleBust('${s.id}')">${s.busted ? 'Re-in' : 'Bust'}</button>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function renderAll() {
+  renderToolbar();
+  renderClock();
+  renderStats();
+  renderTables();
+}
+
+if (state.isRunning) {
+  timerInterval = setInterval(tick, 1000);
+}
+renderAll();
+</script>
+</body>
+</html>
