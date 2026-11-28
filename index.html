@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>3-House Poker Tournament Manager v15 (Live Cloud Sync)</title>
+<title>3-House Poker Tournament Manager v16 (Live Cloud Sync)</title>
 <style>
   :root {
     --bg: #0f172a;
@@ -59,7 +59,6 @@
 
   /* Clock */
   .clock-box { text-align: center; }
-  .level-label { font-size: 1rem; font-weight: 700; color: var(--accent); }
   .timer-display { font-size: 4.2rem; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1.05; margin: 6px 0; }
   .timer-display.break-mode { color: var(--amber); }
   .blinds-display { font-size: 1.85rem; font-weight: 800; color: #fff; }
@@ -76,8 +75,8 @@
 
   /* Tables Grid */
   .tables-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-  .tables-grid.single-view { grid-template-columns: 1fr; max-width: 900px; margin: 0 auto; }
-  @media (max-width: 1100px) { .tables-grid { grid-template-columns: 1fr; } }
+  .tables-grid.single-view { grid-template-columns: 1fr; max-width: 960px; margin: 0 auto; }
+  @media (max-width: 1180px) { .tables-grid { grid-template-columns: 1fr; } }
 
   .table-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
   .table-name-input { background: transparent; border: 1px solid transparent; color: #fff; font-size: 1.15rem; font-weight: 800; width: 150px; padding: 2px 6px; border-radius: 4px; }
@@ -90,18 +89,50 @@
 
   /* Seat Rows */
   .seat-row {
-    display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: 6px;
+    display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 6px;
     padding: 5px 6px; border-radius: 6px; background: #0f172a; margin-bottom: 5px; border: 1px solid #1e293b;
   }
   .seat-row.busted { opacity: 0.45; }
   .seat-num { font-size: 0.75rem; color: var(--muted); font-weight: 700; text-align: center; }
   .player-input {
-    background: transparent; border: none; color: #fff; font-size: 0.9rem; font-weight: 600; width: 100%; padding: 2px 4px;
+    background: transparent; border: none; color: #fff; font-size: 0.9rem; font-weight: 600; width: 100%; padding: 2px 4px; min-width: 75px;
   }
   .player-input:focus { outline: 1px solid var(--accent); border-radius: 4px; background: #1e293b; }
   .seat-actions { display: flex; gap: 4px; align-items: center; }
   .mini-btn { padding: 3px 6px; font-size: 0.72rem; border-radius: 4px; }
-  .stack-tag { font-size: 0.75rem; font-weight: 700; color: var(--accent); min-width: 54px; text-align: right; }
+  .stack-btn {
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    color: var(--accent);
+    font-size: 0.76rem;
+    font-weight: 800;
+    padding: 3px 7px;
+    border-radius: 5px;
+    min-width: 68px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .stack-btn:hover { background: rgba(56, 189, 248, 0.25); border-color: var(--accent); }
+  .stack-btn.custom-stack {
+    background: rgba(16, 185, 129, 0.15);
+    border-color: rgba(16, 185, 129, 0.55);
+    color: #34d399;
+  }
+  .stack-btn.out-stack {
+    background: transparent;
+    border-color: #334155;
+    color: var(--muted);
+  }
+
+  /* Chip Counter Modal Controls */
+  .chip-calc-row {
+    display: flex; justify-content: space-between; align-items: center;
+    background: #0f172a; padding: 8px 12px; border-radius: 8px; margin-bottom: 8px; border: 1px solid #334155;
+  }
+  .chip-calc-info { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+  .chip-calc-controls { display: flex; align-items: center; gap: 6px; }
+  .chip-qty-input { width: 65px !important; text-align: center; font-weight: 800; }
+  .quick-adjust-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0; }
 
   /* Modals */
   .modal-backdrop {
@@ -127,7 +158,7 @@
 
 <div class="topbar">
   <div class="brand">
-    ♠️ 3-House Poker Manager v15
+    ♠️ 3-House Poker Manager v16
     <span id="syncStatus" class="sync-badge">Connecting...</span>
   </div>
   <div class="nav-group">
@@ -139,7 +170,8 @@
   <div class="nav-group">
     <button class="btn-amber" onclick="mergeFinalTable()">🏆 Merge Final 9</button>
     <button onclick="openModal('structureModal')">⚙️ Blinds & Payouts</button>
-    <button onclick="openModal('syncModal')">☁️ Cloud Sync & Backup</button>
+    <button onclick="openModal('syncModal')">☁️ Cloud Sync</button>
+    <button class="btn-red" onclick="resetTournament()">🔄 Reset Tournament</button>
   </div>
 </div>
 
@@ -184,6 +216,34 @@
 <!-- Tables Container -->
 <div id="tablesContainer" class="tables-grid"></div>
 
+<!-- Real-Time Chip Count Modal -->
+<div id="chipCountModal" class="modal-backdrop">
+  <div class="modal" style="max-width: 520px;">
+    <h2 id="chipCountModalTitle">🪙 Live Chip Count</h2>
+    <p style="font-size:0.82rem; color:var(--muted); margin-bottom:12px;">
+      Count chips by color below or type a direct stack total. Syncs live to all houses!
+    </p>
+    <div id="chipCountDenominations"></div>
+    <div class="quick-adjust-grid">
+      <button onclick="adjustModalStack(-5000)">-5,000</button>
+      <button onclick="adjustModalStack(-1000)">-1,000</button>
+      <button onclick="adjustModalStack(1000)">+1,000</button>
+      <button onclick="adjustModalStack(5000)">+5,000</button>
+    </div>
+    <div style="background:#0f172a; padding:12px; border-radius:8px; border:1px solid var(--accent); margin-top:8px;">
+      <label style="color:var(--accent);">Total Chip Stack</label>
+      <input type="number" id="directStackInput" step="100" style="font-size:1.35rem; font-weight:900; color:#fff;">
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:14px;">
+      <button onclick="resetPlayerStackToDefault()" title="Reset to standard buy-in/rebuy/add-on stack">↺ Auto-Calc Stack</button>
+      <div style="display:flex; gap:8px;">
+        <button onclick="closeModal('chipCountModal')">Cancel</button>
+        <button class="btn-green" onclick="savePlayerChipCount()">Save Chip Count</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Structure & Payouts Modal -->
 <div id="structureModal" class="modal-backdrop">
   <div class="modal">
@@ -215,7 +275,7 @@
   </div>
 </div>
 
-<!-- Chips Modal -->
+<!-- Edit House Chips Modal -->
 <div id="chipsModal" class="modal-backdrop">
   <div class="modal">
     <h2 id="chipsModalTitle">Edit House Chips</h2>
@@ -232,7 +292,7 @@
   <div class="modal">
     <h2>☁️ Firebase Live Cloud Sync & Snapshots</h2>
     <p style="font-size:0.85rem; color:var(--muted); margin-bottom:12px;">
-      Pre-configured to connect automatically to your Firebase Realtime Database so all 3 houses stay synced live.
+      Pre-configured to sync all 3 houses live in real time. Each TV can select its own view while sharing live clock, player, and chip count updates.
     </p>
     <div class="form-grid">
       <div style="grid-column: 1 / -1;">
@@ -244,7 +304,7 @@
         <input type="text" id="fbRoomInput" value="poker-night">
       </div>
       <div style="display:flex; align-items:flex-end; gap:8px;">
-        <button class="btn-green" style="width:100%" onclick="connectFirebase()">Reconnect Live Sync</button>
+        <button class="btn-green" style="width:100%" onclick="connectFirebase()">Connect Live Sync</button>
         <button class="btn-red" onclick="disconnectFirebase()">Disconnect</button>
       </div>
     </div>
@@ -256,7 +316,7 @@
     </div>
     <textarea id="importBox" rows="3" placeholder="Paste JSON or Base64 backup code here to restore..."></textarea>
     <div style="display:flex; justify-content:space-between; margin-top:10px;">
-      <button class="btn-red" onclick="resetToDefault()">Reset to Pre-Loaded Roster</button>
+      <button class="btn-red" onclick="resetTournament()">🔄 Reset Tournament</button>
       <div style="display:flex; gap:8px;">
         <button onclick="importBackup()">Restore Code</button>
         <button onclick="closeModal('syncModal')">Close</button>
@@ -334,60 +394,74 @@ const PRELOADED_STATE = {
     {
       name: "Trudy's",
       seats: [
-        { name: "Trudy", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000 },
-        { name: "Doug Best", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000 },
-        { name: "Yvonne", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000 },
-        { name: "Kevin", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000 },
-        { name: "Rob Burns", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000 },
-        { name: "Scott", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000 },
-        { name: "Ron", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000 },
-        { name: "Rodger", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000 },
-        { name: "Mickie", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000 },
-        { name: "Barry", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000 }
+        { name: "Trudy", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000, customStack: null },
+        { name: "Doug Best", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000, customStack: null },
+        { name: "Yvonne", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000, customStack: null },
+        { name: "Kevin", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000, customStack: null },
+        { name: "Rob Burns", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000, customStack: null },
+        { name: "Scott", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000, customStack: null },
+        { name: "Ron", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000, customStack: null },
+        { name: "Rodger", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000, customStack: null },
+        { name: "Mickie", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000, customStack: null },
+        { name: "Barry", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000, customStack: null }
       ]
     },
     {
       name: "Dave's",
       seats: [
-        { name: "Jim", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000 },
-        { name: "Ray", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000 },
-        { name: "Corey Jackson", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000 },
-        { name: "Joe", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000 },
-        { name: "Fred", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000 },
-        { name: "Karen", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000 },
-        { name: "Gabriel", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000 },
-        { name: "Rob Jackson", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000 },
-        { name: "Dave Saunders", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000 },
-        { name: "", boughtIn: false, rebuys: 0, addon: false, busted: false, stack: 0 }
+        { name: "Jim", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000, customStack: null },
+        { name: "Ray", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000, customStack: null },
+        { name: "Corey Jackson", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000, customStack: null },
+        { name: "Joe", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000, customStack: null },
+        { name: "Fred", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000, customStack: null },
+        { name: "Karen", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000, customStack: null },
+        { name: "Gabriel", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000, customStack: null },
+        { name: "Rob Jackson", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000, customStack: null },
+        { name: "Dave Saunders", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000, customStack: null },
+        { name: "", boughtIn: false, rebuys: 0, addon: false, busted: false, stack: 0, customStack: null }
       ]
     },
     {
       name: "Michelle's",
       seats: [
-        { name: "Michelle", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000 },
-        { name: "Steve", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000 },
-        { name: "Curtis", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000 },
-        { name: "Dave Stevens", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000 },
-        { name: "Mike", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000 },
-        { name: "Jordan", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000 },
-        { name: "Chuck", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000 },
-        { name: "Grant", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000 },
-        { name: "Cory Steele", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000 },
-        { name: "Cory Jones", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000 }
+        { name: "Michelle", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000, customStack: null },
+        { name: "Steve", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000, customStack: null },
+        { name: "Curtis", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000, customStack: null },
+        { name: "Dave Stevens", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000, customStack: null },
+        { name: "Mike", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000, customStack: null },
+        { name: "Jordan", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000, customStack: null },
+        { name: "Chuck", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000, customStack: null },
+        { name: "Grant", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000, customStack: null },
+        { name: "Cory Steele", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000, customStack: null },
+        { name: "Cory Jones", boughtIn: true, rebuys: 0, addon: false, busted: false, stack: 30000, customStack: null }
       ]
     }
   ]
 };
 
-let state = JSON.parse(localStorage.getItem('poker_v15_state')) || JSON.parse(JSON.stringify(PRELOADED_STATE));
+let state = JSON.parse(localStorage.getItem('poker_v16_state')) || JSON.parse(JSON.stringify(PRELOADED_STATE));
 let editingTableChipsIdx = 0;
+let activeChipCountSeat = { tIdx: 0, sIdx: 0 };
 
 // Firebase Sync Variables
 let fbDbRef = null;
 let isRemoteUpdate = false;
 
+function getDefaultStackForSeat(seat) {
+  if (!seat.boughtIn) return 0;
+  return state.config.startingStack + (seat.rebuys * state.config.rebuyChips) + (seat.addon ? state.config.addonChips : 0);
+}
+
+function getEffectiveStack(seat) {
+  if (!seat.boughtIn || seat.busted) return 0;
+  if (typeof seat.customStack === 'number' && !isNaN(seat.customStack)) {
+    return seat.customStack;
+  }
+  return getDefaultStackForSeat(seat);
+}
+
 function saveState(pushToCloud = true) {
-  localStorage.setItem('poker_v15_state', JSON.stringify(state));
+  localStorage.setItem('poker_v16_state', JSON.stringify(state));
   if (pushToCloud && fbDbRef && !isRemoteUpdate) {
     const syncPayload = {
       config: state.config,
@@ -410,7 +484,7 @@ function setSyncBadge(text, cls) {
   el.className = 'sync-badge ' + (cls || '');
 }
 
-function initFirebaseOnLoad() {
+function initFirebaseFromStorage() {
   const savedUrl = localStorage.getItem('poker_fb_url') || DEFAULT_FB_URL;
   const savedRoom = localStorage.getItem('poker_fb_room') || DEFAULT_FB_ROOM;
   document.getElementById('fbUrlInput').value = savedUrl;
@@ -445,11 +519,11 @@ function startFbListener(url, room) {
   fbDbRef.on('value', (snapshot) => {
     const data = snapshot.val();
     setSyncBadge('● Live Sync (' + room + ')', 'live');
-    if (data && data.tables) {
+    if (data) {
       isRemoteUpdate = true;
-      const currentView = state.view; // Keep each house's TV view independent!
+      const currentView = state.view;
       state = { ...state, ...data, view: currentView };
-      localStorage.setItem('poker_v15_state', JSON.stringify(state));
+      localStorage.setItem('poker_v16_state', JSON.stringify(state));
       renderAll();
       isRemoteUpdate = false;
     } else {
@@ -457,7 +531,6 @@ function startFbListener(url, room) {
     }
   }, (err) => {
     setSyncBadge('Sync Permission Error', 'err');
-    console.error(err);
   });
 }
 
@@ -472,7 +545,7 @@ setInterval(() => {
   if (state.clock.running) {
     if (state.clock.secondsLeft > 0) {
       state.clock.secondsLeft--;
-      saveState(state.clock.secondsLeft % 5 === 0);
+      saveState(state.clock.secondsLeft % 2 === 0);
       renderClock();
     } else {
       playBeep();
@@ -569,7 +642,7 @@ function renderClock() {
 }
 
 function renderStatsAndPayouts() {
-  let entries = 0, rebuys = 0, addons = 0, active = 0, totalChips = 0;
+  let entries = 0, rebuys = 0, addons = 0, active = 0, totalIssuedChips = 0;
   state.tables.forEach(t => {
     t.seats.forEach(s => {
       if (s.boughtIn) {
@@ -577,21 +650,21 @@ function renderStatsAndPayouts() {
         rebuys += s.rebuys;
         if (s.addon) addons++;
         if (!s.busted) active++;
-        totalChips += (state.config.startingStack + s.rebuys * state.config.rebuyChips + (s.addon ? state.config.addonChips : 0));
+        totalIssuedChips += getDefaultStackForSeat(s);
       }
     });
   });
 
   const prizePool = (entries * state.config.buyIn) + (rebuys * state.config.rebuyCost) + (addons * state.config.addonCost);
   const dinnerPool = entries * state.config.dinnerFee;
-  const avgStack = active > 0 ? Math.round(totalChips / active) : 0;
+  const avgStack = active > 0 ? Math.round(totalIssuedChips / active) : 0;
 
   document.getElementById('playersLeftBadge').textContent = `${active} / ${entries} Active`;
   document.getElementById('statEntries').textContent = entries;
   document.getElementById('statRebuysAddons').textContent = `${rebuys} / ${addons}`;
   document.getElementById('statPrizePool').textContent = '$' + prizePool.toLocaleString();
   document.getElementById('statDinner').textContent = '$' + dinnerPool.toLocaleString();
-  document.getElementById('statTotalChips').textContent = totalChips.toLocaleString();
+  document.getElementById('statTotalChips').textContent = totalIssuedChips.toLocaleString();
   document.getElementById('statAvgStack').textContent = avgStack.toLocaleString();
 
   const pGrid = document.getElementById('payoutGrid');
@@ -617,7 +690,11 @@ function renderTables() {
 
     let seatsHtml = '';
     table.seats.forEach((s, sIdx) => {
-      const stack = s.boughtIn ? (state.config.startingStack + s.rebuys * state.config.rebuyChips + (s.addon ? state.config.addonChips : 0)) : 0;
+      const stack = getEffectiveStack(s);
+      const hasCustom = typeof s.customStack === 'number' && !isNaN(s.customStack);
+      const stackBtnClass = s.busted || !s.boughtIn ? 'stack-btn out-stack' : (hasCustom ? 'stack-btn custom-stack' : 'stack-btn');
+      const stackLabel = s.busted ? 'OUT' : (s.boughtIn ? '🪙 ' + stack.toLocaleString() : '0');
+
       seatsHtml += `
         <div class="seat-row ${s.busted ? 'busted' : ''}">
           <div class="seat-num">${sIdx + 1}</div>
@@ -627,7 +704,7 @@ function renderTables() {
             <button class="mini-btn" onclick="addRebuy(${tIdx}, ${sIdx})" title="Rebuy (+1 / Right-click -1)" oncontextmenu="subRebuy(event, ${tIdx}, ${sIdx})">R:${s.rebuys}</button>
             <button class="mini-btn ${s.addon ? 'btn-amber' : ''}" onclick="toggleAddon(${tIdx}, ${sIdx})" title="Add-on">A</button>
             <button class="mini-btn ${s.busted ? 'btn-red' : ''}" onclick="toggleBusted(${tIdx}, ${sIdx})" title="Bust Out">💀</button>
-            <span class="stack-tag">${s.busted ? 'OUT' : stack.toLocaleString()}</span>
+            <button class="${stackBtnClass}" onclick="openChipCountModal(${tIdx}, ${sIdx})" title="Click to update real-time chip count">${stackLabel}</button>
           </div>
         </div>
       `;
@@ -652,6 +729,90 @@ function renderTables() {
   });
 }
 
+// Real-Time Player Chip Count Modal Logic
+function openChipCountModal(tIdx, sIdx) {
+  const seat = state.tables[tIdx].seats[sIdx];
+  if (!seat.boughtIn) {
+    seat.boughtIn = true;
+  }
+  activeChipCountSeat = { tIdx, sIdx };
+  const playerName = seat.name.trim() || `Seat ${sIdx + 1}`;
+  document.getElementById('chipCountModalTitle').textContent = `🪙 ${playerName} — Live Chip Count`;
+
+  const denomContainer = document.getElementById('chipCountDenominations');
+  denomContainer.innerHTML = '';
+  const tableChips = state.chips[tIdx] || state.chips[0];
+
+  tableChips.forEach((chip, cIdx) => {
+    denomContainer.innerHTML += `
+      <div class="chip-calc-row">
+        <div class="chip-calc-info">
+          <span class="chip-dot" style="width:18px; height:18px; background:${chip.color}"></span>
+          <span>${chip.name} (${chip.value.toLocaleString()})</span>
+        </div>
+        <div class="chip-calc-controls">
+          <button class="mini-btn" onclick="stepChipQty(${cIdx}, -1)">-1</button>
+          <input type="number" class="chip-qty-input" id="chipQty_${cIdx}" data-val="${chip.value}" value="0" min="0" oninput="recalcFromChipQuantities()">
+          <button class="mini-btn" onclick="stepChipQty(${cIdx}, 1)">+1</button>
+          <button class="mini-btn" onclick="stepChipQty(${cIdx}, 5)">+5</button>
+        </div>
+      </div>
+    `;
+  });
+
+  document.getElementById('directStackInput').value = getEffectiveStack(seat);
+  openModal('chipCountModal');
+}
+
+function stepChipQty(cIdx, delta) {
+  const input = document.getElementById('chipQty_' + cIdx);
+  if (!input) return;
+  const next = Math.max(0, (Number(input.value) || 0) + delta);
+  input.value = next;
+  recalcFromChipQuantities();
+}
+
+function recalcFromChipQuantities() {
+  const inputs = document.querySelectorAll('.chip-qty-input');
+  let sum = 0;
+  inputs.forEach(inp => {
+    const qty = Number(inp.value) || 0;
+    const val = Number(inp.dataset.val) || 0;
+    sum += qty * val;
+  });
+  document.getElementById('directStackInput').value = sum;
+}
+
+function adjustModalStack(delta) {
+  const input = document.getElementById('directStackInput');
+  const current = Number(input.value) || 0;
+  input.value = Math.max(0, current + delta);
+}
+
+function resetPlayerStackToDefault() {
+  const { tIdx, sIdx } = activeChipCountSeat;
+  const seat = state.tables[tIdx].seats[sIdx];
+  seat.customStack = null;
+  document.getElementById('directStackInput').value = getDefaultStackForSeat(seat);
+  document.querySelectorAll('.chip-qty-input').forEach(inp => inp.value = 0);
+}
+
+function savePlayerChipCount() {
+  const { tIdx, sIdx } = activeChipCountSeat;
+  const seat = state.tables[tIdx].seats[sIdx];
+  const val = Math.max(0, Number(document.getElementById('directStackInput').value) || 0);
+  seat.customStack = val;
+  seat.stack = val;
+  if (val === 0) {
+    seat.busted = true;
+  } else {
+    seat.busted = false;
+  }
+  saveState(true);
+  closeModal('chipCountModal');
+  renderAll();
+}
+
 // Player & Table Mutations
 function renameTable(tIdx, val) { state.tables[tIdx].name = val; saveState(true); renderNav(); }
 function updatePlayerName(tIdx, sIdx, val) {
@@ -662,31 +823,40 @@ function updatePlayerName(tIdx, sIdx, val) {
 function toggleBuyIn(tIdx, sIdx) {
   const s = state.tables[tIdx].seats[sIdx];
   s.boughtIn = !s.boughtIn;
-  if (!s.boughtIn) { s.rebuys = 0; s.addon = false; s.busted = false; }
+  if (!s.boughtIn) { s.rebuys = 0; s.addon = false; s.busted = false; s.customStack = null; }
   saveState(true); renderAll();
 }
 function addRebuy(tIdx, sIdx) {
   const s = state.tables[tIdx].seats[sIdx];
   if (!s.boughtIn) s.boughtIn = true;
-  s.rebuys++; s.busted = false;
+  s.rebuys++;
+  s.busted = false;
+  if (typeof s.customStack === 'number') s.customStack += state.config.rebuyChips;
   saveState(true); renderAll();
 }
 function subRebuy(e, tIdx, sIdx) {
   e.preventDefault();
   const s = state.tables[tIdx].seats[sIdx];
-  if (s.rebuys > 0) s.rebuys--;
+  if (s.rebuys > 0) {
+    s.rebuys--;
+    if (typeof s.customStack === 'number') s.customStack = Math.max(0, s.customStack - state.config.rebuyChips);
+  }
   saveState(true); renderAll();
 }
 function toggleAddon(tIdx, sIdx) {
   const s = state.tables[tIdx].seats[sIdx];
   if (!s.boughtIn) s.boughtIn = true;
   s.addon = !s.addon;
+  if (typeof s.customStack === 'number') {
+    s.customStack = Math.max(0, s.customStack + (s.addon ? state.config.addonChips : -state.config.addonChips));
+  }
   saveState(true); renderAll();
 }
 function toggleBusted(tIdx, sIdx) {
   const s = state.tables[tIdx].seats[sIdx];
   if (!s.boughtIn) return;
   s.busted = !s.busted;
+  if (!s.busted && s.customStack === 0) s.customStack = null;
   saveState(true); renderAll();
 }
 
@@ -718,11 +888,11 @@ function mergeFinalTable() {
     const j = Math.floor(Math.random() * (i + 1));
     [survivors[i], survivors[j]] = [survivors[j], survivors[i]];
   }
-  while (survivors.length < 10) survivors.push({ name: "", boughtIn: false, rebuys: 0, addon: false, busted: false, stack: 0 });
+  while (survivors.length < 10) survivors.push({ name: "", boughtIn: false, rebuys: 0, addon: false, busted: false, stack: 0, customStack: null });
   state.tables[0].name = "Final Table";
   state.tables[0].seats = survivors;
-  state.tables[1].seats = Array.from({ length: 10 }, () => ({ name: "", boughtIn: false, rebuys: 0, addon: false, busted: false, stack: 0 }));
-  state.tables[2].seats = Array.from({ length: 10 }, () => ({ name: "", boughtIn: false, rebuys: 0, addon: false, busted: false, stack: 0 }));
+  state.tables[1].seats = Array.from({ length: 10 }, () => ({ name: "", boughtIn: false, rebuys: 0, addon: false, busted: false, stack: 0, customStack: null }));
+  state.tables[2].seats = Array.from({ length: 10 }, () => ({ name: "", boughtIn: false, rebuys: 0, addon: false, busted: false, stack: 0, customStack: null }));
   state.view = 0;
   saveState(true); renderAll();
 }
@@ -826,7 +996,7 @@ function saveChips() {
   renderTables();
 }
 
-// Backup / Import
+// Backup / Import / Tournament Reset
 function downloadJson() {
   const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
@@ -853,16 +1023,18 @@ function importBackup() {
     alert('Invalid JSON or Base64 backup code.');
   }
 }
-function resetToDefault() {
-  if (!confirm('Reset everything back to your pre-loaded 29-player roster and default settings?')) return;
+function resetTournament() {
+  if (!confirm('⚠️ Reset the entire tournament across ALL synced houses? This will reset the clock to Level 1, clear all rebuys, add-ons, bust-outs, and custom chip counts, and restore the starting 29-player roster.')) return;
+  const currentView = state.view;
   state = JSON.parse(JSON.stringify(PRELOADED_STATE));
+  state.view = currentView;
   saveState(true);
   closeModal('syncModal');
   renderAll();
 }
 
 renderAll();
-initFirebaseOnLoad();
+initFirebaseFromStorage();
 </script>
 </body>
 </html>
