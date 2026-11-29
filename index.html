@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>3-House Poker Tournament Manager v20 (Live Cloud Sync)</title>
+<title>3-House Poker Tournament Manager v21 (Live Cloud Sync)</title>
 <style>
   :root {
     --bg: #0f172a;
@@ -101,10 +101,20 @@
 
   /* Seat Rows */
   .seat-row {
-    display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 6px;
+    display: grid; grid-template-columns: 20px 22px 1fr auto; align-items: center; gap: 6px;
     padding: 5px 6px; border-radius: 6px; background: #0f172a; margin-bottom: 5px; border: 1px solid #1e293b;
   }
   .seat-row.busted { opacity: 0.45; }
+  .seat-row.dragging { opacity: 0.35; border: 1px dashed var(--accent); }
+  .seat-row.drag-over { border: 2px dashed var(--accent); background: rgba(56, 189, 248, 0.12); }
+  .drag-handle {
+    cursor: grab; user-select: none; touch-action: none; color: var(--muted);
+    background: transparent; border: 0; padding: 2px 3px; font-size: 1rem;
+    line-height: 1; min-width: 20px;
+  }
+  .drag-handle:active { cursor: grabbing; }
+  .drag-handle:hover { color: var(--accent); background: transparent; }
+  .drag-hint { color: var(--muted); font-size: 0.72rem; margin: -3px 0 8px; }
   .seat-num { font-size: 0.75rem; color: var(--muted); font-weight: 700; text-align: center; }
   .player-input {
     background: transparent; border: none; color: #fff; font-size: 0.9rem; font-weight: 600; width: 100%; padding: 2px 4px; min-width: 75px;
@@ -170,7 +180,7 @@
 
 <div class="topbar">
   <div class="brand">
-    ♠️ 3-House Poker Manager v20
+    ♠️ 3-House Poker Manager v21
     <span id="syncStatus" class="sync-badge">Connecting...</span>
   </div>
   <div class="nav-group">
@@ -443,7 +453,7 @@ const PRELOADED_STATE = {
   ]
 };
 
-let state = JSON.parse(localStorage.getItem('poker_v20_state')) || JSON.parse(JSON.stringify(PRELOADED_STATE));
+let state = JSON.parse(localStorage.getItem('poker_v21_state')) || JSON.parse(JSON.stringify(PRELOADED_STATE));
 if (!state.eliminatedStats) {
   state.eliminatedStats = { entries: 0, rebuys: 0, addons: 0, chips: 0 };
 }
@@ -474,7 +484,7 @@ function getEffectiveStack(seat) {
 }
 
 function saveState(pushToCloud = true) {
-  localStorage.setItem('poker_v20_state', JSON.stringify(state));
+  localStorage.setItem('poker_v21_state', JSON.stringify(state));
   if (pushToCloud && fbDbRef && !isRemoteUpdate) {
     const syncPayload = {
       isMerged: state.isMerged || false,
@@ -541,7 +551,7 @@ function startFbListener(url, room) {
         ...data,
         eliminatedStats: data.eliminatedStats || { entries: 0, rebuys: 0, addons: 0, chips: 0 }
       };
-      localStorage.setItem('poker_v20_state', JSON.stringify(state));
+      localStorage.setItem('poker_v21_state', JSON.stringify(state));
       renderAll();
       isRemoteUpdate = false;
     } else {
@@ -697,7 +707,15 @@ function renderTables() {
       const stackLabel = s.busted ? 'OUT' : (s.boughtIn ? '🪙 ' + stack.toLocaleString() : '0');
 
       seatsHtml += `
-        <div class="seat-row ${s.busted ? 'busted' : ''}">
+        <div class="seat-row ${s.busted ? 'busted' : ''}"
+             data-table-index="${tIdx}" data-seat-index="${sIdx}"
+             ondragover="playerDragOver(event)" ondragleave="playerDragLeave(event)"
+             ondrop="playerDrop(event, ${tIdx}, ${sIdx})">
+          <button class="drag-handle" type="button" draggable="true"
+                  title="Drag to move or swap this player"
+                  aria-label="Drag player in seat ${sIdx + 1}"
+                  ondragstart="playerDragStart(event, ${tIdx}, ${sIdx})"
+                  ondragend="playerDragEnd(event)">⠿</button>
           <div class="seat-num">${sIdx + 1}</div>
           <input class="player-input" value="${s.name}" placeholder="Empty Seat" onchange="updatePlayerName(${tIdx}, ${sIdx}, this.value)">
           <div class="seat-actions">
@@ -724,6 +742,7 @@ function renderTables() {
           </div>
         </div>
         <div class="chips-bar">${chipsHtml}</div>
+        <div class="drag-hint">⠿ Drag a player handle onto another seat to swap seats (within or between houses).</div>
         ${seatsHtml}
       </div>
     `;
@@ -812,6 +831,69 @@ function savePlayerChipCount() {
   saveState(true);
   closeModal('chipCountModal');
   renderAll();
+}
+
+// Drag-and-drop player seating
+let draggedPlayerSeat = null;
+
+function playerDragStart(event, tIdx, sIdx) {
+  const seat = state.tables[tIdx]?.seats[sIdx];
+  if (!seat || (!seat.boughtIn && !String(seat.name || '').trim())) {
+    event.preventDefault();
+    return;
+  }
+  draggedPlayerSeat = { tIdx, sIdx };
+  event.dataTransfer.effectAllowed = 'move';
+  event.dataTransfer.setData('text/plain', JSON.stringify(draggedPlayerSeat));
+  const row = event.target.closest('.seat-row');
+  if (row) {
+    row.classList.add('dragging');
+    event.dataTransfer.setDragImage(row, 24, 20);
+  }
+}
+
+function playerDragOver(event) {
+  if (!draggedPlayerSeat) return;
+  event.preventDefault();
+  event.dataTransfer.dropEffect = 'move';
+  const row = event.target.closest('.seat-row');
+  if (row) row.classList.add('drag-over');
+}
+
+function playerDragLeave(event) {
+  const row = event.currentTarget;
+  if (row && !row.contains(event.relatedTarget)) row.classList.remove('drag-over');
+}
+
+function playerDrop(event, targetTableIdx, targetSeatIdx) {
+  event.preventDefault();
+  event.stopPropagation();
+  document.querySelectorAll('.seat-row.drag-over').forEach(row => row.classList.remove('drag-over'));
+
+  if (!draggedPlayerSeat) return;
+  const { tIdx: sourceTableIdx, sIdx: sourceSeatIdx } = draggedPlayerSeat;
+  draggedPlayerSeat = null;
+
+  if (sourceTableIdx === targetTableIdx && sourceSeatIdx === targetSeatIdx) return;
+
+  const sourceSeats = state.tables[sourceTableIdx]?.seats;
+  const targetSeats = state.tables[targetTableIdx]?.seats;
+  if (!sourceSeats || !targetSeats || !sourceSeats[sourceSeatIdx] || !targetSeats[targetSeatIdx]) return;
+
+  // Swap complete seat records so buy-ins, rebuys, add-ons, bust status and chip counts
+  // stay attached to the player when moving between seats or houses.
+  [sourceSeats[sourceSeatIdx], targetSeats[targetSeatIdx]] =
+    [targetSeats[targetSeatIdx], sourceSeats[sourceSeatIdx]];
+
+  saveState(true);
+  renderAll();
+}
+
+function playerDragEnd(event) {
+  draggedPlayerSeat = null;
+  document.querySelectorAll('.seat-row.dragging, .seat-row.drag-over').forEach(row => {
+    row.classList.remove('dragging', 'drag-over');
+  });
 }
 
 // Player & Table Mutations
