@@ -297,7 +297,8 @@
   <div class="card">
     <div class="card-title">Tournament Totals</div>
     <div class="stat-row"><span>Entries (Buy-ins):</span><span id="statEntries" class="stat-val">29</span></div>
-    <div class="stat-row"><span>Rebuys ($50) / Add-ons ($20):</span><span id="statRebuysAddons" class="stat-val">0 / 0</span></div>
+    <div class="stat-row"><span>Rebuys ($50):</span><span id="statRebuys" class="stat-val">0</span></div>
+    <div class="stat-row"><span>Add-ons ($20):</span><span id="statAddons" class="stat-val">0</span></div>
     <div class="stat-row"><span>Total Prize Pool:</span><span id="statPrizePool" class="stat-prize-green">$2,900</span></div>
   </div>
 
@@ -965,7 +966,8 @@ function renderStatsAndPayouts() {
 
   document.getElementById('playersLeftBadge').textContent = `${active} / ${entries} Active`;
   document.getElementById('statEntries').textContent = entries;
-  document.getElementById('statRebuysAddons').textContent = `${rebuys} / ${addons}`;
+  document.getElementById('statRebuys').textContent = rebuys;
+  document.getElementById('statAddons').textContent = addons;
   document.getElementById('statPrizePool').textContent = '$' + prizePool.toLocaleString();
 
   const pGrid = document.getElementById('payoutGrid');
@@ -1264,7 +1266,7 @@ function mergeFinalTable() {
     t.seats.forEach(s => {
       if (s.boughtIn) {
         if (!s.busted && s.name.trim()) {
-          survivors.push({ ...s, name: `${s.name} (${t.name})` });
+          survivors.push({ ...s, name: s.name });
         } else {
           archived.entries += 1;
           archived.rebuys += s.rebuys;
