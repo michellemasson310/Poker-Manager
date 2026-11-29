@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>3-House Poker Tournament Manager v16 (Live Cloud Sync)</title>
+<title>3-House Poker Tournament Manager v20 (Live Cloud Sync)</title>
 <style>
   :root {
     --bg: #0f172a;
@@ -55,23 +55,35 @@
   .card {
     background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px;
   }
-  .card-title { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 8px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+  .card-title { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 10px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
 
   /* Clock */
   .clock-box { text-align: center; }
-  .timer-display { font-size: 4.2rem; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1.05; margin: 6px 0; }
+  .timer-display { font-size: 5.2rem; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1.02; margin: 6px 0; }
   .timer-display.break-mode { color: var(--amber); }
-  .blinds-display { font-size: 1.85rem; font-weight: 800; color: #fff; }
-  .next-blinds { font-size: 0.9rem; color: var(--muted); margin-top: 4px; }
+  .blinds-display { font-size: 2.25rem; font-weight: 800; color: #fff; margin-top: 2px; }
+  .next-blinds { font-size: 0.95rem; color: var(--muted); margin-top: 4px; }
   .level-note { background: rgba(245, 158, 11, 0.15); border: 1px solid var(--amber); color: #fcd34d; padding: 6px 10px; border-radius: 6px; font-size: 0.85rem; margin-top: 8px; font-weight: 600; }
   .clock-controls { display: flex; justify-content: center; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
 
-  /* Stats & Payouts */
-  .stat-row { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid #293548; font-size: 0.92rem; }
-  .stat-row:last-child { border-bottom: none; }
-  .stat-val { font-weight: 700; color: #fff; }
-  .payout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
-  .payout-item { background: #0f172a; padding: 6px 10px; border-radius: 6px; display: flex; justify-content: space-between; font-size: 0.88rem; }
+  /* Stats & Payouts (Refined white labels + large green money figures) */
+  .stat-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 0; border-bottom: 1px solid #293548;
+    font-size: 0.92rem; color: #f8fafc;
+  }
+  .stat-row:last-child { border-bottom: none; padding-top: 10px; }
+  .stat-val { font-weight: 700; color: #fff; font-size: 1.05rem; }
+  .stat-prize-green { font-weight: 900; color: var(--green); font-size: 1.95rem; line-height: 1.1; }
+  
+  .payout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+  .payout-item {
+    background: #0f172a; padding: 8px 12px; border-radius: 6px;
+    display: flex; justify-content: space-between; align-items: center;
+    border: 1px solid #1e293b;
+  }
+  .payout-place { font-size: 0.88rem; color: #f8fafc; font-weight: 600; }
+  .payout-amt { font-size: 1.35rem; font-weight: 800; color: var(--green); font-variant-numeric: tabular-nums; }
 
   /* Tables Grid */
   .tables-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
@@ -158,14 +170,8 @@
 
 <div class="topbar">
   <div class="brand">
-    ♠️ 3-House Poker Manager v16
+    ♠️ 3-House Poker Manager v20
     <span id="syncStatus" class="sync-badge">Connecting...</span>
-  </div>
-  <div class="nav-group">
-    <button id="view-all" class="active" onclick="setView('all')">All Houses</button>
-    <button id="view-0" onclick="setView(0)">Trudy's TV</button>
-    <button id="view-1" onclick="setView(1)">Dave's TV</button>
-    <button id="view-2" onclick="setView(2)">Michelle's TV</button>
   </div>
   <div class="nav-group">
     <button class="btn-amber" onclick="mergeFinalTable()">🏆 Merge Final 9</button>
@@ -200,10 +206,7 @@
     <div class="card-title">Tournament Totals</div>
     <div class="stat-row"><span>Entries (Buy-ins):</span><span id="statEntries" class="stat-val">29</span></div>
     <div class="stat-row"><span>Rebuys ($50) / Add-ons ($20):</span><span id="statRebuysAddons" class="stat-val">0 / 0</span></div>
-    <div class="stat-row"><span>Total Prize Pool:</span><span id="statPrizePool" class="stat-val" style="color:var(--green)">$2,900</span></div>
-    <div class="stat-row"><span>Dinner Fund ($20/player):</span><span id="statDinner" class="stat-val">$580</span></div>
-    <div class="stat-row"><span>Total Chips in Play:</span><span id="statTotalChips" class="stat-val">870,000</span></div>
-    <div class="stat-row"><span>Average Stack:</span><span id="statAvgStack" class="stat-val" style="color:var(--accent)">30,000</span></div>
+    <div class="stat-row"><span>Total Prize Pool:</span><span id="statPrizePool" class="stat-prize-green">$2,900</span></div>
   </div>
 
   <!-- Payouts -->
@@ -292,7 +295,7 @@
   <div class="modal">
     <h2>☁️ Firebase Live Cloud Sync & Snapshots</h2>
     <p style="font-size:0.85rem; color:var(--muted); margin-bottom:12px;">
-      Pre-configured to sync all 3 houses live in real time. Each TV can select its own view while sharing live clock, player, and chip count updates.
+      Pre-configured to sync all 3 houses live in real time. Shares live clock, player, and chip count updates across all screens.
     </p>
     <div class="form-grid">
       <div style="grid-column: 1 / -1;">
@@ -333,7 +336,8 @@ const DEFAULT_FB_URL = "https://poker-manager-465a9-default-rtdb.firebaseio.com"
 const DEFAULT_FB_ROOM = "poker-night";
 
 const PRELOADED_STATE = {
-  view: "all",
+  isMerged: false,
+  eliminatedStats: { entries: 0, rebuys: 0, addons: 0, chips: 0 },
   config: {
     buyIn: 100,
     dinnerFee: 20,
@@ -439,13 +443,22 @@ const PRELOADED_STATE = {
   ]
 };
 
-let state = JSON.parse(localStorage.getItem('poker_v16_state')) || JSON.parse(JSON.stringify(PRELOADED_STATE));
+let state = JSON.parse(localStorage.getItem('poker_v20_state')) || JSON.parse(JSON.stringify(PRELOADED_STATE));
+if (!state.eliminatedStats) {
+  state.eliminatedStats = { entries: 0, rebuys: 0, addons: 0, chips: 0 };
+}
 let editingTableChipsIdx = 0;
 let activeChipCountSeat = { tIdx: 0, sIdx: 0 };
 
 // Firebase Sync Variables
 let fbDbRef = null;
 let isRemoteUpdate = false;
+
+function getOrdinalPlace(n) {
+  const s = ["th", "st", "nd", "rd"];
+  const v = n % 100;
+  return n + (s[(v - 20) % 10] || s[v] || s[0]);
+}
 
 function getDefaultStackForSeat(seat) {
   if (!seat.boughtIn) return 0;
@@ -461,9 +474,11 @@ function getEffectiveStack(seat) {
 }
 
 function saveState(pushToCloud = true) {
-  localStorage.setItem('poker_v16_state', JSON.stringify(state));
+  localStorage.setItem('poker_v20_state', JSON.stringify(state));
   if (pushToCloud && fbDbRef && !isRemoteUpdate) {
     const syncPayload = {
+      isMerged: state.isMerged || false,
+      eliminatedStats: state.eliminatedStats || { entries: 0, rebuys: 0, addons: 0, chips: 0 },
       config: state.config,
       chips: state.chips,
       levels: state.levels,
@@ -521,9 +536,12 @@ function startFbListener(url, room) {
     setSyncBadge('● Live Sync (' + room + ')', 'live');
     if (data) {
       isRemoteUpdate = true;
-      const currentView = state.view;
-      state = { ...state, ...data, view: currentView };
-      localStorage.setItem('poker_v16_state', JSON.stringify(state));
+      state = {
+        ...state,
+        ...data,
+        eliminatedStats: data.eliminatedStats || { entries: 0, rebuys: 0, addons: 0, chips: 0 }
+      };
+      localStorage.setItem('poker_v20_state', JSON.stringify(state));
       renderAll();
       isRemoteUpdate = false;
     } else {
@@ -592,28 +610,10 @@ function changeLevel(delta) {
   }
 }
 
-function setView(v) {
-  state.view = v;
-  saveState(false);
-  renderAll();
-}
-
 function renderAll() {
-  renderNav();
   renderClock();
   renderStatsAndPayouts();
   renderTables();
-}
-
-function renderNav() {
-  ['all', 0, 1, 2].forEach(id => {
-    const btn = document.getElementById('view-' + id);
-    if (btn) btn.classList.toggle('active', state.view === id);
-  });
-  const names = state.tables.map(t => t.name);
-  document.getElementById('view-0').textContent = (names[0] || 'House 1') + ' TV';
-  document.getElementById('view-1').textContent = (names[1] || 'House 2') + ' TV';
-  document.getElementById('view-2').textContent = (names[2] || 'House 3') + ' TV';
 }
 
 function renderClock() {
@@ -642,7 +642,12 @@ function renderClock() {
 }
 
 function renderStatsAndPayouts() {
-  let entries = 0, rebuys = 0, addons = 0, active = 0, totalIssuedChips = 0;
+  const archived = state.eliminatedStats || { entries: 0, rebuys: 0, addons: 0, chips: 0 };
+  let entries = archived.entries;
+  let rebuys = archived.rebuys;
+  let addons = archived.addons;
+  let active = 0;
+
   state.tables.forEach(t => {
     t.seats.forEach(s => {
       if (s.boughtIn) {
@@ -650,38 +655,34 @@ function renderStatsAndPayouts() {
         rebuys += s.rebuys;
         if (s.addon) addons++;
         if (!s.busted) active++;
-        totalIssuedChips += getDefaultStackForSeat(s);
       }
     });
   });
 
   const prizePool = (entries * state.config.buyIn) + (rebuys * state.config.rebuyCost) + (addons * state.config.addonCost);
-  const dinnerPool = entries * state.config.dinnerFee;
-  const avgStack = active > 0 ? Math.round(totalIssuedChips / active) : 0;
 
   document.getElementById('playersLeftBadge').textContent = `${active} / ${entries} Active`;
   document.getElementById('statEntries').textContent = entries;
   document.getElementById('statRebuysAddons').textContent = `${rebuys} / ${addons}`;
   document.getElementById('statPrizePool').textContent = '$' + prizePool.toLocaleString();
-  document.getElementById('statDinner').textContent = '$' + dinnerPool.toLocaleString();
-  document.getElementById('statTotalChips').textContent = totalIssuedChips.toLocaleString();
-  document.getElementById('statAvgStack').textContent = avgStack.toLocaleString();
 
   const pGrid = document.getElementById('payoutGrid');
   pGrid.innerHTML = '';
   state.config.payouts.forEach((pct, i) => {
     const amt = Math.round(prizePool * (pct / 100));
-    pGrid.innerHTML += `<div class="payout-item"><span>#${i + 1} (${pct}%)</span><strong>$${amt.toLocaleString()}</strong></div>`;
+    const placeLabel = getOrdinalPlace(i + 1);
+    pGrid.innerHTML += `<div class="payout-item"><span class="payout-place">${placeLabel} (${pct}%)</span><span class="payout-amt">$${amt.toLocaleString()}</span></div>`;
   });
 }
 
 function renderTables() {
   const container = document.getElementById('tablesContainer');
-  container.className = 'tables-grid' + (state.view !== 'all' ? ' single-view' : '');
+  const isSingleFinalTable = Boolean(state.isMerged);
+  container.className = 'tables-grid' + (isSingleFinalTable ? ' single-view' : '');
   container.innerHTML = '';
 
   state.tables.forEach((table, tIdx) => {
-    if (state.view !== 'all' && state.view !== tIdx) return;
+    if (isSingleFinalTable && tIdx > 0) return;
 
     const activeCount = table.seats.filter(s => s.boughtIn && !s.busted).length;
     const chipsHtml = (state.chips[tIdx] || []).map(c =>
@@ -814,7 +815,7 @@ function savePlayerChipCount() {
 }
 
 // Player & Table Mutations
-function renameTable(tIdx, val) { state.tables[tIdx].name = val; saveState(true); renderNav(); }
+function renameTable(tIdx, val) { state.tables[tIdx].name = val; saveState(true); }
 function updatePlayerName(tIdx, sIdx, val) {
   state.tables[tIdx].seats[sIdx].name = val;
   if (val.trim() && !state.tables[tIdx].seats[sIdx].boughtIn) state.tables[tIdx].seats[sIdx].boughtIn = true;
@@ -871,30 +872,57 @@ function randomizeSeats(tIdx) {
 }
 
 function mergeFinalTable() {
+  if (state.isMerged) {
+    alert("The tournament is already merged to the Final Table!");
+    return;
+  }
+
   const survivors = [];
-  state.tables.forEach((t, idx) => {
+  const archived = {
+    entries: state.eliminatedStats?.entries || 0,
+    rebuys: state.eliminatedStats?.rebuys || 0,
+    addons: state.eliminatedStats?.addons || 0,
+    chips: state.eliminatedStats?.chips || 0
+  };
+
+  state.tables.forEach((t) => {
     t.seats.forEach(s => {
-      if (s.boughtIn && !s.busted && s.name.trim()) {
-        survivors.push({ ...s, name: `${s.name} (${t.name})` });
+      if (s.boughtIn) {
+        if (!s.busted && s.name.trim()) {
+          survivors.push({ ...s, name: `${s.name} (${t.name})` });
+        } else {
+          archived.entries += 1;
+          archived.rebuys += s.rebuys;
+          if (s.addon) archived.addons += 1;
+          archived.chips += getDefaultStackForSeat(s);
+        }
       }
     });
   });
+
   if (survivors.length > 10) {
     alert(`There are still ${survivors.length} active players! Eliminate down to 9 or 10 players before merging to the Final Table.`);
     return;
   }
-  if (!confirm(`Merge ${survivors.length} remaining players onto Table 1 (Final Table) with randomized seats?`)) return;
+  if (!confirm(`Merge ${survivors.length} remaining players onto the Final Table with randomized seats? Full prize pool and all ${archived.entries + survivors.length} entries will be preserved.`)) return;
+
   for (let i = survivors.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [survivors[i], survivors[j]] = [survivors[j], survivors[i]];
   }
-  while (survivors.length < 10) survivors.push({ name: "", boughtIn: false, rebuys: 0, addon: false, busted: false, stack: 0, customStack: null });
+  while (survivors.length < 10) {
+    survivors.push({ name: "", boughtIn: false, rebuys: 0, addon: false, busted: false, stack: 0, customStack: null });
+  }
+
+  state.eliminatedStats = archived;
+  state.isMerged = true;
   state.tables[0].name = "Final Table";
   state.tables[0].seats = survivors;
   state.tables[1].seats = Array.from({ length: 10 }, () => ({ name: "", boughtIn: false, rebuys: 0, addon: false, busted: false, stack: 0, customStack: null }));
   state.tables[2].seats = Array.from({ length: 10 }, () => ({ name: "", boughtIn: false, rebuys: 0, addon: false, busted: false, stack: 0, customStack: null }));
-  state.view = 0;
-  saveState(true); renderAll();
+
+  saveState(true);
+  renderAll();
 }
 
 // Modals
@@ -1014,7 +1042,11 @@ function importBackup() {
   if (!raw) return;
   try {
     const parsed = raw.startsWith('{') ? JSON.parse(raw) : JSON.parse(atob(raw));
-    state = { ...state, ...parsed };
+    state = {
+      ...state,
+      ...parsed,
+      eliminatedStats: parsed.eliminatedStats || { entries: 0, rebuys: 0, addons: 0, chips: 0 }
+    };
     saveState(true);
     closeModal('syncModal');
     renderAll();
@@ -1025,9 +1057,7 @@ function importBackup() {
 }
 function resetTournament() {
   if (!confirm('⚠️ Reset the entire tournament across ALL synced houses? This will reset the clock to Level 1, clear all rebuys, add-ons, bust-outs, and custom chip counts, and restore the starting 29-player roster.')) return;
-  const currentView = state.view;
   state = JSON.parse(JSON.stringify(PRELOADED_STATE));
-  state.view = currentView;
   saveState(true);
   closeModal('syncModal');
   renderAll();
