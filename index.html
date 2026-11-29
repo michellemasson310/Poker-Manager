@@ -34,7 +34,26 @@
   .sync-badge.live { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid #10b981; }
   .sync-badge.err { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid #ef4444; }
   
-  .nav-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .nav-group {
+    position: fixed; top: 0; right: 0; bottom: 0; z-index: 1201;
+    width: min(320px, 86vw); padding: 76px 18px 22px;
+    display: flex; flex-direction: column; align-items: stretch; gap: 10px;
+    background: var(--panel); border-left: 1px solid var(--border);
+    box-shadow: -12px 0 32px rgba(0,0,0,0.4);
+    overflow-y: auto; transform: translateX(105%); visibility: hidden;
+    transition: transform 0.22s ease, visibility 0.22s ease;
+  }
+  .nav-group button { width: 100%; min-height: 42px; text-align: left; }
+  body.menu-open .nav-group { transform: translateX(0); visibility: visible; }
+  body.menu-open::after {
+    content: ""; position: fixed; inset: 0; z-index: 1200;
+    background: rgba(0,0,0,0.58);
+  }
+  .menu-toggle { min-width: 92px; min-height: 40px; }
+  .menu-close { position: absolute; top: 16px; right: 18px; width: auto !important; }
+  .menu-main-items, .menu-settings-items { display: flex; flex-direction: column; gap: 10px; }
+  .menu-settings-items[hidden], .menu-main-items[hidden] { display: none; }
+  .menu-submenu-title { color: var(--muted); font-size: 0.78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 4px 2px; }
   button {
     background: var(--panel-light); color: var(--text); border: 1px solid #475569;
     padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.85rem;
@@ -61,6 +80,7 @@
   .clock-box { text-align: center; }
   .timer-display { font-size: 5.2rem; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1.02; margin: 6px 0; }
   .timer-display.break-mode { color: var(--amber); }
+  .timer-display.last-minute { color: #ef4444 !important; }
   .blinds-display { font-size: 2.25rem; font-weight: 800; color: #fff; margin-top: 2px; }
   .next-blinds { font-size: 0.95rem; color: var(--muted); margin-top: 4px; }
   .level-note { background: rgba(245, 158, 11, 0.15); border: 1px solid var(--amber); color: #fcd34d; padding: 6px 10px; border-radius: 6px; font-size: 0.85rem; margin-top: 8px; font-weight: 600; }
@@ -175,6 +195,30 @@
   table.struct-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
   table.struct-table th, table.struct-table td { padding: 6px; border-bottom: 1px solid #334155; text-align: left; }
 
+  /* Big-Screen chip-leader ticker */
+  .chip-leaders-ticker {
+    display: none; width: 100%; overflow: hidden; white-space: nowrap;
+    margin: 0 0 14px; padding: 11px 0; border: 1px solid #334155;
+    border-radius: 9px; background: linear-gradient(90deg, #111827, #1e293b, #111827);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+  }
+  body.big-screen .chip-leaders-ticker { display: block; }
+  .chip-ticker-track {
+    display: flex; width: max-content; align-items: center;
+    animation: chipTickerScroll 28s linear infinite;
+  }
+  .chip-ticker-group { display: flex; align-items: center; gap: 34px; padding-right: 34px; }
+  .chip-ticker-label {
+    color: #fbbf24; font-size: 1rem; font-weight: 900; letter-spacing: .08em;
+    padding: 0 24px; text-shadow: 0 0 10px rgba(245,158,11,.25);
+  }
+  .chip-ticker-leader { display: inline-flex; align-items: center; gap: 9px; font-size: 1.08rem; font-weight: 800; }
+  .chip-ticker-rank { color: #94a3b8; font-size: .9rem; }
+  .chip-ticker-name { color: #f8fafc; }
+  .chip-ticker-stack { color: #34d399; font-variant-numeric: tabular-nums; }
+  @keyframes chipTickerScroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  @media (prefers-reduced-motion: reduce) { .chip-ticker-track { animation-duration: 90s; } }
+
   /* Hide player tables only while Big-Screen Mode is enabled */
   body.big-screen #tablesContainer { display: none !important; }
 
@@ -205,15 +249,28 @@
     ♠️ 3-House Poker Manager v21
     <span id="syncStatus" class="sync-badge">Connecting...</span>
   </div>
-  <div class="nav-group">
-    <button class="btn-amber" onclick="mergeFinalTable()">🏆 Merge Final 9</button>
-    <button onclick="openModal('structureModal')">⚙️ Blinds & Payouts</button>
-    <button onclick="openModal('syncModal')">☁️ Cloud Sync</button>
-    <button class="btn-red" onclick="resetTournament()">🔄 Reset Tournament</button>
-    <button id="fullscreenBtn" onclick="toggleFullscreen()">⛶ Fullscreen</button>
-    <button id="wakeLockBtn" onclick="toggleWakeLock()">☀ Keep Awake: Off</button>
-    <button id="bigScreenBtn" onclick="toggleBigScreen()">📺 Big-Screen Mode: Off</button>
+  <button class="menu-toggle" id="menuToggle" onclick="toggleMenu()" aria-expanded="false" aria-controls="mainMenu">☰ Menu</button>
+  <div class="nav-group" id="mainMenu" aria-label="Tournament menu">
+    <button class="menu-close" onclick="toggleMenu(false)" aria-label="Close menu">✕ Close</button>
+    <div class="menu-main-items" id="menuMainItems">
+      <button class="btn-amber" onclick="toggleMenu(false); mergeFinalTable()">🏆 Merge Final 9</button>
+      <button onclick="showMenuSettings()">⚙️ Tournament Settings ›</button>
+      <button id="fullscreenBtn" onclick="toggleMenu(false); toggleFullscreen()">⛶ Fullscreen</button>
+      <button id="wakeLockBtn" onclick="toggleMenu(false); toggleWakeLock()">☀ Keep Awake: Off</button>
+      <button id="bigScreenBtn" onclick="toggleMenu(false); toggleBigScreen()">📺 Big-Screen Mode: Off</button>
+    </div>
+    <div class="menu-settings-items" id="menuSettingsItems" hidden>
+      <button onclick="showMenuMain()">‹ Back to Menu</button>
+      <div class="menu-submenu-title">Tournament Settings</div>
+      <button onclick="toggleMenu(false); openModal('structureModal')">⚙️ Blinds & Payouts</button>
+      <button onclick="toggleMenu(false); openModal('syncModal')">☁️ Cloud Sync</button>
+      <button class="btn-red" onclick="toggleMenu(false); resetTournament()">🔄 Reset Tournament</button>
+    </div>
   </div>
+</div>
+
+<div id="chipLeadersTicker" class="chip-leaders-ticker" aria-label="Top three tournament chip leaders">
+  <div id="chipTickerTrack" class="chip-ticker-track"></div>
 </div>
 
 <div class="dash-grid">
@@ -368,6 +425,36 @@
 
 <script>
 // Display controls: fullscreen, screen wake lock, and TV-friendly sizing.
+function toggleMenu(force) {
+  const open = typeof force === 'boolean' ? force : !document.body.classList.contains('menu-open');
+  document.body.classList.toggle('menu-open', open);
+  if (!open) showMenuMain();
+  const toggle = document.getElementById('menuToggle');
+  if (toggle) toggle.setAttribute('aria-expanded', String(open));
+}
+
+function showMenuSettings() {
+  document.getElementById('menuMainItems').hidden = true;
+  document.getElementById('menuSettingsItems').hidden = false;
+}
+
+function showMenuMain() {
+  const main = document.getElementById('menuMainItems');
+  const settings = document.getElementById('menuSettingsItems');
+  if (main) main.hidden = false;
+  if (settings) settings.hidden = true;
+}
+
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape') toggleMenu(false);
+});
+
+document.addEventListener('click', event => {
+  if (!document.body.classList.contains('menu-open')) return;
+  if (event.target.closest('#mainMenu, #menuToggle')) return;
+  toggleMenu(false);
+});
+
 let wakeLockSentinel = null;
 let wakeLockEnabled = false;
 
@@ -660,44 +747,123 @@ function disconnectFirebase() {
   setSyncBadge('Offline (Local)', '');
 }
 
-// Clock Loop
-setInterval(() => {
-  if (state.clock.running) {
-    if (state.clock.secondsLeft > 0) {
-      state.clock.secondsLeft--;
-      saveState(state.clock.secondsLeft % 2 === 0);
-      renderClock();
-    } else {
-      playBeep();
-      if (state.clock.levelIdx < state.levels.length - 1) {
-        state.clock.levelIdx++;
-        state.clock.secondsLeft = state.levels[state.clock.levelIdx].duration * 60;
-      } else {
-        state.clock.running = false;
-      }
-      saveState(true);
-      renderClock();
-    }
-  }
-}, 1000);
+// Audio cues use one shared AudioContext. It is initialized from the Start button
+// click so browsers allow sound playback during the tournament.
+let tournamentAudioContext = null;
+let lastCountdownCueKey = null;
 
-function playBeep() {
+function ensureTournamentAudio() {
   try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const osc = ctx.createOscillator();
-    osc.type = 'sine'; osc.frequency.setValueAtTime(880, ctx.currentTime);
-    osc.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.4);
-  } catch (e) {}
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!tournamentAudioContext) tournamentAudioContext = new AudioCtx();
+    if (tournamentAudioContext.state === 'suspended') tournamentAudioContext.resume();
+    return tournamentAudioContext;
+  } catch (e) { return null; }
 }
 
+function playLightCountdownBeep() {
+  const ctx = ensureTournamentAudio();
+  if (!ctx) return;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  const now = ctx.currentTime;
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(880, now);
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.10, now + 0.012);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+  osc.connect(gain); gain.connect(ctx.destination);
+  osc.start(now); osc.stop(now + 0.17);
+}
+
+function playLevelStartBuzz() {
+  const ctx = ensureTournamentAudio();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'sawtooth';
+  osc.frequency.setValueAtTime(175, now);
+  osc.frequency.exponentialRampToValueAtTime(115, now + 0.75);
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.38, now + 0.025);
+  gain.gain.setValueAtTime(0.38, now + 0.48);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.85);
+  osc.connect(gain); gain.connect(ctx.destination);
+  osc.start(now); osc.stop(now + 0.86);
+}
+
+// Clock Loop - calculate from the real clock so browser timer delays do not
+// make the tournament countdown run fast or slow.
+setInterval(() => {
+  if (!state.clock.running) return;
+
+  const now = Date.now();
+  if (typeof state.clock.endsAt !== 'number') {
+    state.clock.endsAt = now + (state.clock.secondsLeft * 1000);
+  }
+
+  let remainingMs = state.clock.endsAt - now;
+  let changedLevel = false;
+
+  // Play a soft cue at 60, 50, 40, 30, 20 and 10 seconds remaining.
+  const secondsUntilLevelEnd = Math.max(0, Math.ceil(remainingMs / 1000));
+  if (secondsUntilLevelEnd > 0 && secondsUntilLevelEnd <= 60 && secondsUntilLevelEnd % 10 === 0) {
+    const cueKey = `${state.clock.levelIdx}:${secondsUntilLevelEnd}`;
+    if (cueKey !== lastCountdownCueKey) {
+      lastCountdownCueKey = cueKey;
+      playLightCountdownBeep();
+    }
+  }
+
+  // Advance through any level boundary crossed while the browser was paused.
+  while (remainingMs <= 0 && state.clock.running) {
+    if (state.clock.levelIdx < state.levels.length - 1) {
+      playLevelStartBuzz();
+      state.clock.levelIdx++;
+      state.clock.secondsLeft = state.levels[state.clock.levelIdx].duration * 60;
+      state.clock.endsAt += state.clock.secondsLeft * 1000;
+      remainingMs = state.clock.endsAt - now;
+      changedLevel = true;
+    } else {
+      state.clock.secondsLeft = 0;
+      state.clock.running = false;
+      state.clock.endsAt = null;
+      remainingMs = 0;
+    }
+  }
+
+  const nextSecondsLeft = Math.max(0, Math.ceil(remainingMs / 1000));
+  if (nextSecondsLeft !== state.clock.secondsLeft || changedLevel) {
+    state.clock.secondsLeft = nextSecondsLeft;
+    saveState(nextSecondsLeft % 2 === 0 || changedLevel);
+    renderClock();
+  }
+}, 200);
+
 function toggleClock() {
-  state.clock.running = !state.clock.running;
+  ensureTournamentAudio();
+  if (state.clock.running) {
+    // Freeze the displayed remaining time when pausing.
+    if (typeof state.clock.endsAt === 'number') {
+      state.clock.secondsLeft = Math.max(0, Math.ceil((state.clock.endsAt - Date.now()) / 1000));
+    }
+    state.clock.running = false;
+    state.clock.endsAt = null;
+  } else {
+    state.clock.running = true;
+    state.clock.endsAt = Date.now() + (state.clock.secondsLeft * 1000);
+  }
   saveState(true);
   renderClock();
 }
 
 function adjustTime(sec) {
   state.clock.secondsLeft = Math.max(0, state.clock.secondsLeft + sec);
+  if (state.clock.running) {
+    state.clock.endsAt = Date.now() + (state.clock.secondsLeft * 1000);
+  }
   saveState(true);
   renderClock();
 }
@@ -707,6 +873,9 @@ function changeLevel(delta) {
   if (next >= 0 && next < state.levels.length) {
     state.clock.levelIdx = next;
     state.clock.secondsLeft = state.levels[next].duration * 60;
+    if (state.clock.running) {
+      state.clock.endsAt = Date.now() + (state.clock.secondsLeft * 1000);
+    }
     saveState(true);
     renderClock();
   }
@@ -716,6 +885,37 @@ function renderAll() {
   renderClock();
   renderStatsAndPayouts();
   renderTables();
+  renderChipLeadersTicker();
+}
+
+function renderChipLeadersTicker() {
+  const track = document.getElementById('chipTickerTrack');
+  if (!track) return;
+
+  const leaders = [];
+  (state.tables || []).forEach((table, tableIndex) => {
+    (table.seats || []).forEach(seat => {
+      const name = String(seat.name || '').trim();
+      const stack = getEffectiveStack(seat);
+      if (seat.boughtIn && !seat.busted && name && stack > 0) {
+        leaders.push({ name, stack });
+      }
+    });
+  });
+  leaders.sort((a, b) => b.stack - a.stack);
+  const topThree = leaders.slice(0, 3);
+
+  const escapeHtml = value => String(value).replace(/[&<>"']/g, ch => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[ch]));
+  const groupHtml = topThree.length
+    ? `<span class="chip-ticker-label">🏆 CHIP LEADERS</span>` + topThree.map((leader, index) =>
+        `<span class="chip-ticker-leader"><span class="chip-ticker-rank">#${index + 1}</span><span class="chip-ticker-name">${escapeHtml(leader.name)}</span><span class="chip-ticker-stack">${leader.stack.toLocaleString()} chips</span></span>`
+      ).join('')
+    : `<span class="chip-ticker-label">🏆 CHIP LEADERS</span><span class="chip-ticker-leader"><span class="chip-ticker-name">Waiting for active chip counts</span></span>`;
+
+  // Two identical groups create a continuous ticker loop.
+  track.innerHTML = `<div class="chip-ticker-group">${groupHtml}</div><div class="chip-ticker-group" aria-hidden="true">${groupHtml}</div>`;
 }
 
 function renderClock() {
@@ -727,7 +927,7 @@ function renderClock() {
   document.getElementById('levelTitle').textContent = lvl.isBreak ? 'BREAK' : `LEVEL ${state.clock.levelIdx + 1}`;
   const timerEl = document.getElementById('timerDisplay');
   timerEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-  timerEl.className = 'timer-display' + (lvl.isBreak ? ' break-mode' : '');
+  timerEl.className = 'timer-display' + (lvl.isBreak ? ' break-mode' : '') + (state.clock.secondsLeft > 0 && state.clock.secondsLeft <= 60 ? ' last-minute' : '');
 
   document.getElementById('blindsDisplay').textContent = lvl.isBreak ? 'TOURNAMENT BREAK' : `${lvl.sb.toLocaleString()} / ${lvl.bb.toLocaleString()}`;
   document.getElementById('nextBlindsDisplay').textContent = nextLvl
@@ -839,6 +1039,7 @@ function renderTables() {
       </div>
     `;
   });
+  renderChipLeadersTicker();
 }
 
 // Real-Time Player Chip Count Modal Logic
