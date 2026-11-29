@@ -216,6 +216,11 @@
   .chip-ticker-rank { color: #94a3b8; font-size: .9rem; }
   .chip-ticker-name { color: #f8fafc; }
   .chip-ticker-stack { color: #34d399; font-variant-numeric: tabular-nums; }
+  .chip-ticker-remaining { display: inline-flex; align-items: center; gap: 12px; color: #e2e8f0; font-size: 1rem; font-weight: 800; }
+  .chip-ticker-remaining-label { color: #38bdf8; letter-spacing: .06em; }
+  .chip-ticker-house { color: #f8fafc; }
+  .chip-ticker-count { color: #fbbf24; font-variant-numeric: tabular-nums; }
+  .chip-ticker-divider { color: #64748b; padding: 0 3px; }
   @keyframes chipTickerScroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
   @media (prefers-reduced-motion: reduce) { .chip-ticker-track { animation-duration: 90s; } }
 
@@ -242,7 +247,7 @@
   body.big-screen .drag-hint { font-size: 0.82rem; }
 </style>
 </head>
-<body>
+<body class="big-screen">
 
 <div class="topbar">
   <div class="brand">
@@ -257,7 +262,7 @@
       <button onclick="showMenuSettings()">⚙️ Tournament Settings ›</button>
       <button id="fullscreenBtn" onclick="toggleMenu(false); toggleFullscreen()">⛶ Fullscreen</button>
       <button id="wakeLockBtn" onclick="toggleMenu(false); toggleWakeLock()">☀ Keep Awake: Off</button>
-      <button id="bigScreenBtn" onclick="toggleMenu(false); toggleBigScreen()">📺 Big-Screen Mode: Off</button>
+      <button id="bigScreenBtn" onclick="toggleMenu(false); toggleBigScreen()">📺 Big-Screen Mode: On</button>
     </div>
     <div class="menu-settings-items" id="menuSettingsItems" hidden>
       <button onclick="showMenuMain()">‹ Back to Menu</button>
@@ -893,8 +898,25 @@ function renderChipLeadersTicker() {
   const track = document.getElementById('chipTickerTrack');
   if (!track) return;
 
+  const activePlayers = table => (table?.seats || []).filter(seat =>
+    seat.boughtIn && !seat.busted && String(seat.name || '').trim()
+  ).length;
+
+  let remainingHtml = '';
+  if (state.isMerged) {
+    const finalTable = (state.tables || []).find(table => table.name === 'Final Table') || state.tables?.[0];
+    remainingHtml = `<span class="chip-ticker-remaining"><span class="chip-ticker-remaining-label">♠ PLAYERS REMAINING</span><span class="chip-ticker-house">FINAL TABLE</span><span class="chip-ticker-count">${activePlayers(finalTable)}</span></span>`;
+  } else {
+    const houseNames = ["Trudy's", "Michelle's", "Dave's"];
+    const houseCounts = houseNames.map(houseName => {
+      const table = (state.tables || []).find(item => String(item.name || '').toLowerCase() === houseName.toLowerCase());
+      return `<span class="chip-ticker-house">${houseName} <span class="chip-ticker-count">${activePlayers(table)}</span></span>`;
+    }).join('<span class="chip-ticker-divider">|</span>');
+    remainingHtml = `<span class="chip-ticker-remaining"><span class="chip-ticker-remaining-label">♠ PLAYERS REMAINING</span>${houseCounts}</span>`;
+  }
+
   const leaders = [];
-  (state.tables || []).forEach((table, tableIndex) => {
+  (state.tables || []).forEach(table => {
     (table.seats || []).forEach(seat => {
       const name = String(seat.name || '').trim();
       const stack = getEffectiveStack(seat);
@@ -909,12 +931,13 @@ function renderChipLeadersTicker() {
   const escapeHtml = value => String(value).replace(/[&<>"']/g, ch => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   }[ch]));
-  const groupHtml = topThree.length
+  const leadersHtml = topThree.length
     ? `<span class="chip-ticker-label">🏆 CHIP LEADERS</span>` + topThree.map((leader, index) =>
         `<span class="chip-ticker-leader"><span class="chip-ticker-rank">#${index + 1}</span><span class="chip-ticker-name">${escapeHtml(leader.name)}</span><span class="chip-ticker-stack">${leader.stack.toLocaleString()} chips</span></span>`
       ).join('')
     : `<span class="chip-ticker-label">🏆 CHIP LEADERS</span><span class="chip-ticker-leader"><span class="chip-ticker-name">Waiting for active chip counts</span></span>`;
 
+  const groupHtml = remainingHtml + `<span class="chip-ticker-divider">◆</span>` + leadersHtml;
   // Two identical groups create a continuous ticker loop.
   track.innerHTML = `<div class="chip-ticker-group">${groupHtml}</div><div class="chip-ticker-group" aria-hidden="true">${groupHtml}</div>`;
 }
