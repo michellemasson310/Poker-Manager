@@ -174,6 +174,28 @@
   }
   table.struct-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
   table.struct-table th, table.struct-table td { padding: 6px; border-bottom: 1px solid #334155; text-align: left; }
+
+  /* Hide player tables only while Big-Screen Mode is enabled */
+  body.big-screen #tablesContainer { display: none !important; }
+
+  /* Optional TV-friendly display mode */
+  body.big-screen { padding: 22px; }
+  body.big-screen .topbar { padding: 16px 20px; }
+  body.big-screen .brand { font-size: 1.45rem; }
+  body.big-screen .timer-display { font-size: clamp(6rem, 10vw, 9rem); }
+  body.big-screen .blinds-display { font-size: clamp(2.8rem, 4.5vw, 4rem); }
+  body.big-screen .next-blinds { font-size: 1.2rem; }
+  body.big-screen .card { padding: 20px; }
+  body.big-screen .card-title { font-size: 1rem; }
+  body.big-screen .stat-row { font-size: 1.08rem; }
+  body.big-screen .stat-val { font-size: 1.2rem; }
+  body.big-screen .payout-place { font-size: 1rem; }
+  body.big-screen .payout-amt { font-size: 1.6rem; }
+  body.big-screen .table-name-input { font-size: 1.35rem; }
+  body.big-screen .seat-row { padding: 8px; gap: 8px; }
+  body.big-screen .player-input { font-size: 1.08rem; }
+  body.big-screen .mini-btn, body.big-screen .stack-btn { font-size: 0.88rem; padding: 6px 9px; }
+  body.big-screen .drag-hint { font-size: 0.82rem; }
 </style>
 </head>
 <body>
@@ -188,6 +210,9 @@
     <button onclick="openModal('structureModal')">⚙️ Blinds & Payouts</button>
     <button onclick="openModal('syncModal')">☁️ Cloud Sync</button>
     <button class="btn-red" onclick="resetTournament()">🔄 Reset Tournament</button>
+    <button id="fullscreenBtn" onclick="toggleFullscreen()">⛶ Fullscreen</button>
+    <button id="wakeLockBtn" onclick="toggleWakeLock()">☀ Keep Awake: Off</button>
+    <button id="bigScreenBtn" onclick="toggleBigScreen()">📺 Big-Screen Mode: Off</button>
   </div>
 </div>
 
@@ -342,6 +367,73 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
 <script>
+// Display controls: fullscreen, screen wake lock, and TV-friendly sizing.
+let wakeLockSentinel = null;
+let wakeLockEnabled = false;
+
+async function toggleFullscreen() {
+  try {
+    if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+    else await document.exitFullscreen();
+  } catch (err) {
+    alert('Fullscreen is not available in this browser or context.');
+  }
+}
+
+document.addEventListener('fullscreenchange', () => {
+  const btn = document.getElementById('fullscreenBtn');
+  if (btn) btn.textContent = document.fullscreenElement ? '⛶ Exit Fullscreen' : '⛶ Fullscreen';
+});
+
+async function requestWakeLock() {
+  if (!('wakeLock' in navigator)) {
+    alert('Screen Wake Lock is not supported by this browser.');
+    wakeLockEnabled = false;
+    updateWakeLockButton();
+    return;
+  }
+  try {
+    wakeLockSentinel = await navigator.wakeLock.request('screen');
+    wakeLockSentinel.addEventListener('release', () => {
+      wakeLockSentinel = null;
+      updateWakeLockButton();
+    });
+    updateWakeLockButton();
+  } catch (err) {
+    wakeLockEnabled = false;
+    updateWakeLockButton();
+    alert('Could not keep the screen awake. Check browser or device permissions.');
+  }
+}
+
+async function toggleWakeLock() {
+  if (wakeLockEnabled) {
+    wakeLockEnabled = false;
+    if (wakeLockSentinel) await wakeLockSentinel.release();
+    wakeLockSentinel = null;
+    updateWakeLockButton();
+  } else {
+    wakeLockEnabled = true;
+    await requestWakeLock();
+  }
+}
+
+function updateWakeLockButton() {
+  const btn = document.getElementById('wakeLockBtn');
+  if (btn) btn.textContent = wakeLockEnabled && wakeLockSentinel ? '☀ Keep Awake: On' : '☀ Keep Awake: Off';
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && wakeLockEnabled && !wakeLockSentinel) requestWakeLock();
+});
+
+function toggleBigScreen() {
+  document.body.classList.toggle('big-screen');
+  const enabled = document.body.classList.contains('big-screen');
+  const btn = document.getElementById('bigScreenBtn');
+  if (btn) btn.textContent = enabled ? '📺 Big-Screen Mode: On' : '📺 Big-Screen Mode: Off';
+}
+
 const DEFAULT_FB_URL = "https://poker-manager-465a9-default-rtdb.firebaseio.com";
 const DEFAULT_FB_ROOM = "poker-night";
 
